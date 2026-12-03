@@ -80,6 +80,7 @@ export function ProjectGallery({ entry }: { entry: ShowcaseProjectDetail }) {
                   alt={img.alt || ""}
                   blurDataURL={img.blurDataURL}
                   placeholder="blur"
+                  quality={90}
                   className="object-cover"
                   priority={idx <= 3}
                 />

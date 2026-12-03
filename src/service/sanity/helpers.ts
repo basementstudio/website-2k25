@@ -3,6 +3,7 @@ import type { SanityImage } from "./types"
 // Originals run up to 5760px; cap the source so next/image doesn't fetch and
 // re-encode the full file for media rendered far smaller.
 const MAX_SOURCE_DIMENSION = 2400
+const SOURCE_QUALITY = 100
 
 /**
  * Converts a SanityImage (projected via `imageFragment`) into the flat shape
@@ -27,7 +28,7 @@ export function getImageUrl(image: SanityImage | null | undefined): {
     longestSide > MAX_SOURCE_DIMENSION ? MAX_SOURCE_DIMENSION / longestSide : 1
 
   return {
-    src: capSanitySource(asset.url, scale),
+    src: sanitySourceUrl(asset.url, scale),
     width: Math.round(width * scale),
     height: Math.round(height * scale),
     blurDataURL: asset.metadata.lqip,
@@ -35,10 +36,19 @@ export function getImageUrl(image: SanityImage | null | undefined): {
   }
 }
 
-function capSanitySource(url: string, scale: number): string {
-  if (scale >= 1 || !url.includes("cdn.sanity.io")) return url
+function sanitySourceUrl(url: string, scale: number): string {
+  if (!url.includes("cdn.sanity.io")) return url
 
-  // fit=max bounds the longest side to the box without cropping or upscaling.
-  const separator = url.includes("?") ? "&" : "?"
-  return `${url}${separator}w=${MAX_SOURCE_DIMENSION}&h=${MAX_SOURCE_DIMENSION}&fit=max&auto=format`
+  const source = new URL(url)
+  source.searchParams.set("q", String(SOURCE_QUALITY))
+
+  if (scale < 1) {
+    // fit=max bounds the longest side to the box without cropping or upscaling.
+    source.searchParams.set("w", String(MAX_SOURCE_DIMENSION))
+    source.searchParams.set("h", String(MAX_SOURCE_DIMENSION))
+    source.searchParams.set("fit", "max")
+    source.searchParams.set("auto", "format")
+  }
+
+  return source.toString()
 }
