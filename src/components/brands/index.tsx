@@ -1,31 +1,16 @@
 "use client"
 
 import { AnimatePresence, m } from "motion/react"
-import Image from "next/image"
 import { useState } from "react"
 
-import { Brand } from "@/app/(site)/(canvas)/(content)/(home)/brands"
+import type { Brand } from "@/app/(site)/(canvas)/(content)/(home)/brands"
+import { BrandLogo } from "@/components/brands/brand-logo"
 import { ExternalLinkIcon } from "@/components/icons/icons"
 import useDebounceValue from "@/hooks/use-debounce-value"
 import { useMedia } from "@/hooks/use-media"
 import { cn } from "@/utils/cn"
 
 const DEBOUNCE_DELAY = 50
-
-const BrandLogo = ({ logo }: { logo: Brand["logo"] }) => {
-  if (!logo) return null
-  return (
-    <div className="with-dots relative grid h-full w-full place-items-center px-2">
-      <Image
-        src={logo.src}
-        alt={logo.alt}
-        width={160}
-        height={88}
-        className="object-contain"
-      />
-    </div>
-  )
-}
 
 export const AnimatedTitle = ({ brandName }: { brandName: string }) => (
   <AnimatePresence mode="wait">
@@ -118,7 +103,11 @@ export const BrandsDesktop = ({ brands }: BrandsDesktopProps) => {
                     hoveredBrandId === brand._id && "opacity-100"
                   )}
                 />
-                <BrandLogo logo={brand.logo} />
+                {brand.logo ? (
+                  <div className="with-dots relative grid h-full w-full place-items-center [container-type:inline-size]">
+                    <BrandLogo logo={brand.logo} />
+                  </div>
+                ) : null}
               </div>
             </m.a>
           ))}

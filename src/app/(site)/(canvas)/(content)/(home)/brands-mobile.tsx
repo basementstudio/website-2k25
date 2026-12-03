@@ -1,7 +1,6 @@
 "use client"
 
-import Image from "next/image"
-
+import { BrandLogo } from "@/components/brands/brand-logo"
 import { useMedia } from "@/hooks/use-media"
 import { cn } from "@/utils/cn"
 
@@ -28,6 +27,8 @@ export const BrandsMobile = ({ brandsMobile }: { brandsMobile: Brand[][] }) => {
     </section>
   )
 }
+
+const MOBILE_LOGO_SCALE = 1.35
 
 interface MarqueeRowProps {
   brands: Brand[]
@@ -61,14 +62,9 @@ const BrandsGrid = ({ brands, absolute }: MarqueeRowProps) => (
               } as React.CSSProperties
             }
           >
-            <div className="with-dots relative grid h-full w-full place-items-center px-2 py-4">
+            <div className="with-dots relative grid h-full w-full place-items-center [container-type:inline-size]">
               {brand.logo ? (
-                <Image
-                  src={brand.logo.src}
-                  alt={brand.logo.alt}
-                  width={120}
-                  height={66}
-                />
+                <BrandLogo logo={brand.logo} scale={MOBILE_LOGO_SCALE} />
               ) : null}
             </div>
           </div>
