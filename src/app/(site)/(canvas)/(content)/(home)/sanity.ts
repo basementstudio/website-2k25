@@ -46,6 +46,7 @@ export interface SanityClient {
   _id: string
   title: string
   logo: SanityImage | null
+  logoScale: number | null
   website: string | null
 }
 
@@ -94,6 +95,7 @@ const homepageQuery = /* groq */ `{
       _id,
       title,
       logo ${imageFragment},
+      logoScale,
       website
     }
   }
