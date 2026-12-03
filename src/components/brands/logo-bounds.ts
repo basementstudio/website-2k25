@@ -1,5 +1,4 @@
 import { cacheLife } from "next/cache"
-import sharp from "sharp"
 
 export interface LogoBounds {
   aspectRatio: number
@@ -41,6 +40,7 @@ export async function measureLogoBounds(
 }
 
 async function findInkBounds(source: Buffer): Promise<LogoBounds | null> {
+  const { default: sharp } = await import("sharp")
   const { width: sourceWidth } = await sharp(source).metadata()
   const density = sourceWidth
     ? (SVG_BASE_DENSITY * RASTER_WIDTH) / sourceWidth
