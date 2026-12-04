@@ -3,7 +3,6 @@
 import { Canvas } from "@react-three/fiber"
 import dynamic from "next/dynamic"
 import { Suspense, useEffect, useRef, useState } from "react"
-import * as THREE from "three"
 
 import ErrorBoundary from "@/components/basketball/error-boundary"
 import { CameraController } from "@/components/camera/camera-controller"
@@ -22,6 +21,7 @@ import { AnimationController } from "@/components/shared/AnimationController"
 import { Sparkles } from "@/components/sparkles"
 import { WebGlTunnelOut } from "@/components/tunnel"
 import { useTabKeyHandler } from "@/hooks/use-key-press"
+import { createRendererOrFallback } from "@/lib/create-renderer"
 import { useMinigameStore } from "@/store/minigame-store"
 import { cn } from "@/utils/cn"
 
@@ -171,12 +171,17 @@ export const Scene = () => {
               e.preventDefault()
             }
           }}
-          gl={{
-            antialias: false,
-            alpha: false,
-            outputColorSpace: THREE.SRGBColorSpace,
-            toneMapping: THREE.NoToneMapping
-          }}
+          // A factory skips R3F's applyProps(gl, config), so color space and
+          // tone mapping come from its defaults: `flat` -> NoToneMapping, and
+          // `linear` unset -> SRGBColorSpace.
+          flat
+          gl={(defaults) =>
+            createRendererOrFallback({
+              ...defaults,
+              antialias: false,
+              alpha: false
+            })
+          }
           camera={{ fov: 60 }}
           className={cn(
             "pointer-events-auto cursor-auto outline-none focus-visible:outline-none [&_canvas]:touch-none",
