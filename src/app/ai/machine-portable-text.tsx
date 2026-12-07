@@ -154,6 +154,8 @@ const Block = ({ block }: { block: PortableTextBlock }) => {
           value={block as unknown as { sandboxKey?: string }}
         />
       )
+    case "interactiveEmbed":
+      return <EmbedPlaceholder value={block as unknown as { embed?: string }} />
     default:
       return null
   }
@@ -395,6 +397,15 @@ const SandboxPlaceholder = ({ value }: { value: { sandboxKey?: string } }) => {
     <p className="text-machine-dim">
       [interactive code sandbox: {value.sandboxKey} — available on the human
       view]
+    </p>
+  )
+}
+
+const EmbedPlaceholder = ({ value }: { value: { embed?: string } }) => {
+  if (!value.embed) return null
+  return (
+    <p className="text-machine-dim">
+      [interactive embed: {value.embed} — available on the human view]
     </p>
   )
 }

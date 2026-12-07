@@ -13,6 +13,7 @@ import { value } from "./documents/value"
 import { codeBlock } from "./objects/codeBlock"
 import { codeSandbox } from "./objects/codeSandbox"
 import { gridGallery } from "./objects/gridGallery"
+import { interactiveEmbed } from "./objects/interactiveEmbed"
 import { quoteWithAuthor } from "./objects/quoteWithAuthor"
 import { showcaseItem } from "./objects/showcaseItem"
 import { sideNote } from "./objects/sideNote"
@@ -61,6 +62,7 @@ export const schemaTypes = [
   codeBlock,
   codeSandbox,
   gridGallery,
+  interactiveEmbed,
   quoteWithAuthor,
   showcaseItem,
   sideNote,

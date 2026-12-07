@@ -13,6 +13,7 @@ import { normalizeHref } from "@/utils/seo"
 
 import { Back } from "./back"
 import { BlogMeta } from "./blog-meta"
+import { InteractiveEmbed } from "./components/interactive-embed"
 import { Sandbox } from "./components/sandbox"
 import { ShikiCodeBlock } from "./components/shiki-code-block"
 import { CustomTweet } from "./components/tweet"
@@ -254,6 +255,16 @@ export const Content = ({ post }: ContentProps) => {
                   }: {
                     value: { sandboxKey: string }
                   }) => <Sandbox keyName={value.sandboxKey} />,
+                  interactiveEmbed: ({
+                    value
+                  }: {
+                    value: { embed?: string; caption?: string }
+                  }) => (
+                    <InteractiveEmbed
+                      embed={value.embed}
+                      caption={value.caption}
+                    />
+                  ),
                   sideNote: ({
                     value
                   }: {
