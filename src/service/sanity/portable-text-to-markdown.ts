@@ -116,6 +116,8 @@ function renderBlock(
       return renderTweet(block as unknown as { tweetId?: string })
     case "codeSandbox":
       return renderSandbox(block as unknown as { sandboxKey?: string })
+    case "interactiveEmbed":
+      return renderInteractiveEmbed(block as unknown as { embed?: string })
     default:
       return null
   }
@@ -246,6 +248,11 @@ function renderVideo(block: VideoValue): string | null {
 function renderTweet(block: { tweetId?: string }): string | null {
   if (!block.tweetId) return null
   return `[View tweet](https://twitter.com/i/web/status/${block.tweetId})`
+}
+
+function renderInteractiveEmbed(block: { embed?: string }): string | null {
+  if (!block.embed) return null
+  return `[Interactive embed: ${block.embed}]`
 }
 
 function renderSandbox(block: { sandboxKey?: string }): string | null {

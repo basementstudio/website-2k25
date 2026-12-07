@@ -97,6 +97,7 @@
     "@types/three": "^0.170.0",
     "@typescript-eslint/eslint-plugin": "^8.27.0",
     "@typescript-eslint/parser": "^8.27.0",
+    "@webgpu/types": "0.1.72",
     "dotenv": "^17.3.1",
     "eslint": "^9.23.0",
     "eslint-config-next": "16.3.0",

@@ -92,6 +92,7 @@ export const post = defineType({
         { type: "codeBlock" },
         { type: "quoteWithAuthor" },
         { type: "codeSandbox" },
+        { type: "interactiveEmbed" },
         { type: "sideNote" },
         { type: "gridGallery" },
         { type: "tweetEmbed" },
