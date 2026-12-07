@@ -1,3 +1,5 @@
+import { stegaClean } from "next-sanity"
+
 import { CloudxWater } from "../cloudx-water"
 
 type InteractiveEmbedProps = {
@@ -6,7 +8,7 @@ type InteractiveEmbedProps = {
 }
 
 export const InteractiveEmbed = ({ embed, caption }: InteractiveEmbedProps) => {
-  switch (embed) {
+  switch (stegaClean(embed)) {
     case "cloudx-water":
       return <CloudxWater caption={caption} />
     default:
