@@ -47,13 +47,14 @@ function useNearViewport(target: RefObject<HTMLElement | null>) {
 export function useWaterSimulation({ track, canvas, options }: Props) {
   const reducedMotion = useReducedMotion()
   const near = useNearViewport(track)
-  const [supported, setSupported] = useState(false)
+  const [supported, setSupported] = useState<boolean | null>(null)
   const [failed, setFailed] = useState(false)
   const [ready, setReady] = useState(false)
 
   useEffect(() => setSupported(hasWebGPU()), [])
 
-  const shouldRun = near && supported && !reducedMotion && !failed
+  const shouldRun = near && supported === true && !reducedMotion && !failed
+  const unavailable = supported === false || reducedMotion || failed
 
   useEffect(() => {
     const canvasElement = canvas.current
@@ -99,5 +100,5 @@ export function useWaterSimulation({ track, canvas, options }: Props) {
     }
   }, [shouldRun, canvas, track, options])
 
-  return { ready, mountCanvas: shouldRun }
+  return { ready, mountCanvas: shouldRun, unavailable }
 }

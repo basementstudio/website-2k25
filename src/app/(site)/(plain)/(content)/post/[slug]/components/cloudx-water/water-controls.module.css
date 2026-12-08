@@ -71,6 +71,23 @@
   @apply hidden;
 }
 
+.skeleton {
+  @apply h-9 bg-brand-g2/20;
+  animation: skeleton-pulse 2.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}
+
+@keyframes skeleton-pulse {
+  50% {
+    opacity: 0.6;
+  }
+}
+
 .reset {
   @apply h-9 bg-brand-g2/40 px-3 text-left text-f-p-mobile text-brand-w1 transition-colors duration-150 hover:bg-brand-g2/70 disabled:cursor-default disabled:text-brand-g1 disabled:hover:bg-brand-g2/40 lg:text-f-p;
 }

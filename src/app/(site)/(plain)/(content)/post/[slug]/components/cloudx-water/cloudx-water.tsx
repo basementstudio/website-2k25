@@ -7,11 +7,12 @@ import { useRef, useState } from "react"
 
 import { heroOptions, heroPoster } from "./hero"
 import { useWaterSimulation } from "./use-water-simulation"
+import { WaterControlsSkeleton } from "./water-controls-skeleton"
 import type { Options } from "./webgpu/settings"
 
 const WaterControls = dynamic(() => import("./water-controls"), {
   ssr: false,
-  loading: () => null
+  loading: () => <WaterControlsSkeleton />
 })
 
 export type CloudxWaterProps = {
@@ -22,7 +23,7 @@ export function CloudxWater({ caption }: CloudxWaterProps) {
   const trackRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [options] = useState<Options>(() => structuredClone(heroOptions))
-  const { ready, mountCanvas } = useWaterSimulation({
+  const { ready, mountCanvas, unavailable } = useWaterSimulation({
     track: trackRef,
     canvas: canvasRef,
     options
@@ -53,7 +54,12 @@ export function CloudxWater({ caption }: CloudxWaterProps) {
           )}
         />
       </div>
-      {ready && <WaterControls settings={options.settings} />}
+      {!unavailable &&
+        (ready ? (
+          <WaterControls settings={options.settings} />
+        ) : (
+          <WaterControlsSkeleton />
+        ))}
       {caption && (
         <figcaption className="text-f-p-mobile text-brand-w1/50 lg:text-f-p">
           {caption}
