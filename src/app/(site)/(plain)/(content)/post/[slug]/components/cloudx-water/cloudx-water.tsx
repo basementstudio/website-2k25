@@ -9,8 +9,6 @@ import { heroOptions, heroPoster } from "./hero"
 import { useWaterSimulation } from "./use-water-simulation"
 import type { Options } from "./webgpu/settings"
 
-// Only fetched once the simulation is running: readers without WebGPU, or
-// with reduced motion, get the poster and never download the panel.
 const WaterControls = dynamic(() => import("./water-controls"), {
   ssr: false,
   loading: () => null
@@ -23,8 +21,6 @@ export type CloudxWaterProps = {
 export function CloudxWater({ caption }: CloudxWaterProps) {
   const trackRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  // A copy per mount: the reader panel mutates `settings` live, and that must
-  // not leak into other mounts through the shared module object.
   const [options] = useState<Options>(() => structuredClone(heroOptions))
   const { ready, mountCanvas } = useWaterSimulation({
     track: trackRef,

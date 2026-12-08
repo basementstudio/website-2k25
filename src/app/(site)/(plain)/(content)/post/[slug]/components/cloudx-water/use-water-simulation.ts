@@ -10,11 +10,6 @@ const START_MARGIN = "300px 0px"
 type Props = {
   track: RefObject<HTMLElement | null>
   canvas: RefObject<HTMLCanvasElement | null>
-  /**
-   * Owned by the caller and read by the simulation on every frame, so
-   * mutating `options.settings` retunes it live. Keep the object stable:
-   * a new reference restarts the simulation.
-   */
   options: Options
 }
 

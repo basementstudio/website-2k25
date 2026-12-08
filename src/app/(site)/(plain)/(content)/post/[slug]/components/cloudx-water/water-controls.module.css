@@ -1,10 +1,3 @@
-/*
- * Styles for DialKit's standalone <Slider>, scoped to the CloudX water panel.
- * Mirrors the class names DialKit renders (dialkit@2) without importing
- * `dialkit/styles.css`, which is ~90 KB and @imports Geist Mono from Google
- * Fonts — the site already self-hosts it through next/font.
- */
-
 .root {
   @apply grid grid-cols-1 gap-1.5 sm:grid-cols-2 lg:grid-cols-3;
 }
@@ -74,7 +67,6 @@
   @apply text-brand-w1;
 }
 
-/* DialKit's keyboard-shortcut pill; no shortcuts are set here. */
 .root :global(.dialkit-shortcut-pill) {
   @apply hidden;
 }

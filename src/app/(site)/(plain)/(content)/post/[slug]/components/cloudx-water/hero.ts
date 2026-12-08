@@ -46,12 +46,6 @@ export type HeroControl = {
   step: number
 }
 
-/**
- * The settings readers can tune from the inline panel under the canvas.
- * Every one of these is read by the simulation on each frame, so changing
- * them never restarts it. Settings consumed only at setup (`softness`,
- * `perspective`, `solver`, `resolution`, `seed`) stay out on purpose.
- */
 export const heroControls: HeroControl[] = [
   { key: "radius", label: "Brush size", min: 0.01, max: 0.15, step: 0.0025 },
   { key: "force", label: "Force", min: 0.1, max: 2.5, step: 0.01 },

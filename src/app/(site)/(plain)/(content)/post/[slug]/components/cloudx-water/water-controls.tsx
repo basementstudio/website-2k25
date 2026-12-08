@@ -15,17 +15,10 @@ const defaults = Object.fromEntries(
 ) as Values
 
 type WaterControlsProps = {
-  /** The live settings object the simulation reads each frame. */
   settings: Settings
   className?: string
 }
 
-/**
- * Reader-facing tuning panel. Uses DialKit's `Slider` on its own instead of
- * `DialRoot`: the full panel ships developer tooling (versions, page
- * captures, "Save changes", "Copy prompt") and a stylesheet that pulls Geist
- * Mono from Google Fonts. Styles live in `water-controls.module.css`.
- */
 export default function WaterControls({
   settings,
   className
