@@ -190,7 +190,11 @@ export const Content = ({ post }: ContentProps) => {
                             <Image
                               src={img.src}
                               fill
-                              sizes="(max-width: 768px) 100vw, 720px"
+                              // Matches the 846px article column; most post
+                              // images are UI captures whose small text smears
+                              // at the default q=75.
+                              sizes="(max-width: 1024px) 100vw, 846px"
+                              quality={90}
                               className="object-cover"
                               alt={img.alt ?? "Blog image"}
                             />
@@ -332,7 +336,9 @@ export const Content = ({ post }: ContentProps) => {
                                 <Image
                                   src={img.src}
                                   fill
-                                  sizes="(max-width: 768px) 100vw, 720px"
+                                  // Two columns at every breakpoint.
+                                  sizes="(max-width: 1024px) 50vw, 423px"
+                                  quality={90}
                                   className="object-cover"
                                   alt={img.alt || "Blog image"}
                                 />
