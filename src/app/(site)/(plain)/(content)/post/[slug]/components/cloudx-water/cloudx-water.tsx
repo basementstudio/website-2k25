@@ -46,7 +46,7 @@ export function CloudxWater({ caption }: CloudxWaterProps) {
           src={heroPoster}
           alt="Water over the CloudX hero painting"
           fill
-          sizes="(max-width: 768px) 100vw, 846px"
+          sizes="(max-width: 1024px) 100vw, 846px"
           draggable={false}
           className={clsx(
             "pointer-events-none object-cover transition-opacity duration-700 ease-out motion-reduce:transition-none",
