@@ -1,4 +1,4 @@
-import type { Options } from "./webgpu/settings"
+import type { Options, Settings } from "./webgpu/settings"
 
 const ASSETS = "/images/blog/cloudx-water"
 const BRUSH_HEIGHT = 940 * 1.5
@@ -37,3 +37,25 @@ export const heroOptions: Options = {
     softness: 1
   }
 }
+
+export type HeroControl = {
+  key: keyof Settings
+  label: string
+  min: number
+  max: number
+  step: number
+}
+
+/**
+ * The settings readers can tune from the inline panel under the canvas.
+ * Every one of these is read by the simulation on each frame, so changing
+ * them never restarts it. Settings consumed only at setup (`softness`,
+ * `perspective`, `solver`, `resolution`, `seed`) stay out on purpose.
+ */
+export const heroControls: HeroControl[] = [
+  { key: "radius", label: "Brush size", min: 0.02, max: 0.15, step: 0.0025 },
+  { key: "force", label: "Force", min: 0.1, max: 1.5, step: 0.01 },
+  { key: "persistence", label: "Persistence", min: 1, max: 15, step: 0.1 },
+  { key: "glints", label: "Glints", min: 0, max: 2, step: 0.01 },
+  { key: "warmth", label: "Warmth", min: 0, max: 1, step: 0.01 }
+]

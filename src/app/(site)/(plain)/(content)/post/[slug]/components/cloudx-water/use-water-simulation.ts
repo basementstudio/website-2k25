@@ -1,7 +1,8 @@
 import { type RefObject, useEffect, useState } from "react"
 
-import { heroArtwork, heroOptions } from "./hero"
+import { heroArtwork } from "./hero"
 import { hasWebGPU } from "./webgpu/gpu"
+import type { Options } from "./webgpu/settings"
 import type { WaterSimulation } from "./webgpu/simulation"
 
 const START_MARGIN = "300px 0px"
@@ -9,6 +10,12 @@ const START_MARGIN = "300px 0px"
 type Props = {
   track: RefObject<HTMLElement | null>
   canvas: RefObject<HTMLCanvasElement | null>
+  /**
+   * Owned by the caller and read by the simulation on every frame, so
+   * mutating `options.settings` retunes it live. Keep the object stable:
+   * a new reference restarts the simulation.
+   */
+  options: Options
 }
 
 function useReducedMotion() {
@@ -42,7 +49,7 @@ function useNearViewport(target: RefObject<HTMLElement | null>) {
   return near
 }
 
-export function useWaterSimulation({ track, canvas }: Props) {
+export function useWaterSimulation({ track, canvas, options }: Props) {
   const reducedMotion = useReducedMotion()
   const near = useNearViewport(track)
   const [supported, setSupported] = useState(false)
@@ -75,7 +82,7 @@ export function useWaterSimulation({ track, canvas }: Props) {
         instance = await runtime.createWaterSimulation(
           canvasElement,
           trackElement,
-          heroOptions,
+          options,
           fail
         )
         if (cancelled) {
@@ -95,7 +102,7 @@ export function useWaterSimulation({ track, canvas }: Props) {
       instance?.dispose()
       setReady(false)
     }
-  }, [shouldRun, canvas, track])
+  }, [shouldRun, canvas, track, options])
 
   return { ready, mountCanvas: shouldRun }
 }

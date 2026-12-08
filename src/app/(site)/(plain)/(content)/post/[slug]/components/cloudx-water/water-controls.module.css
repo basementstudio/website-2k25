@@ -1,0 +1,88 @@
+/*
+ * Styles for DialKit's standalone <Slider>, scoped to the CloudX water panel.
+ * Mirrors the class names DialKit renders (dialkit@2) without importing
+ * `dialkit/styles.css`, which is ~90 KB and @imports Geist Mono from Google
+ * Fonts — the site already self-hosts it through next/font.
+ */
+
+.root {
+  @apply grid grid-cols-1 gap-1.5 sm:grid-cols-2 lg:grid-cols-3;
+}
+
+.root :global(.dialkit-slider-wrapper) {
+  @apply relative h-9;
+}
+
+.root :global(.dialkit-slider) {
+  @apply absolute inset-0 flex cursor-pointer select-none items-center gap-2 overflow-hidden bg-brand-g2/40 pl-2.5 pr-3 outline-none;
+  touch-action: none;
+}
+
+.root :global(.dialkit-slider:focus-visible) {
+  @apply ring-1 ring-inset ring-brand-w1/60;
+}
+
+.root :global(.dialkit-slider-fill) {
+  @apply pointer-events-none absolute inset-y-0 left-0 bg-brand-w1/10 transition-colors duration-150;
+}
+
+.root :global(.dialkit-slider-active .dialkit-slider-fill),
+.root :global(.dialkit-slider:focus-visible .dialkit-slider-fill) {
+  @apply bg-brand-w1/15;
+}
+
+.root :global(.dialkit-slider-handle) {
+  @apply pointer-events-none absolute top-1/2 h-5 w-[3px] bg-brand-o;
+}
+
+.root :global(.dialkit-slider-hashmarks) {
+  @apply pointer-events-none absolute inset-0;
+}
+
+.root :global(.dialkit-slider-hashmark) {
+  @apply absolute top-1/2 h-2 w-px -translate-x-1/2 -translate-y-1/2 bg-transparent transition-colors duration-200;
+}
+
+.root :global(.dialkit-slider-active .dialkit-slider-hashmark) {
+  @apply bg-brand-w1/15;
+}
+
+.root :global(.dialkit-slider-label) {
+  @apply pointer-events-none relative flex min-w-0 items-center text-f-p-mobile text-brand-w2 transition-colors duration-150 lg:text-f-p;
+}
+
+.root :global(.dialkit-slider-label-text) {
+  @apply pointer-events-auto min-w-0 truncate;
+}
+
+.root :global(.dialkit-slider-value),
+.root :global(.dialkit-slider-input) {
+  @apply relative ml-auto shrink-0 border-b border-transparent bg-transparent pb-px font-mono text-[13px] text-brand-w2 transition-colors duration-150;
+}
+
+.root :global(.dialkit-slider-input) {
+  @apply w-[5ch] border-brand-w2 p-0 pb-px text-right outline-none;
+}
+
+.root :global(.dialkit-slider-value-editable) {
+  @apply border-brand-w2;
+}
+
+.root :global(.dialkit-slider-active .dialkit-slider-value),
+.root :global(.dialkit-slider:focus-within .dialkit-slider-value),
+.root :global(.dialkit-slider-input:focus) {
+  @apply text-brand-w1;
+}
+
+/* DialKit's keyboard-shortcut pill; no shortcuts are set here. */
+.root :global(.dialkit-shortcut-pill) {
+  @apply hidden;
+}
+
+.reset {
+  @apply h-9 bg-brand-g2/40 px-3 text-left text-f-p-mobile text-brand-w1 transition-colors duration-150 hover:bg-brand-g2/70 disabled:cursor-default disabled:text-brand-g1 disabled:hover:bg-brand-g2/40 lg:text-f-p;
+}
+
+.reset:focus-visible {
+  @apply outline-none ring-1 ring-inset ring-brand-w1/60;
+}

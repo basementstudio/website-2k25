@@ -52,6 +52,7 @@
     "@vercel/speed-insights": "^1.2.0",
     "bad-words": "^4.1.5",
     "clsx": "^2.1.1",
+    "dialkit": "^2.3.0",
     "emulators": "^8.3.9",
     "isbot": "^5.2.1",
     "jquery": "^3.7.1",
