@@ -12,12 +12,12 @@ export const heroOptions: Options = {
   seed: 1,
   brushHeight: BRUSH_HEIGHT,
   settings: {
-    force: 0.5,
-    radius: 0.0525,
-    persistence: 7.5,
+    force: 1.36,
+    radius: 0.0325,
+    persistence: 1.8,
     ripples: 0.2,
     hoverLight: 0.05,
-    glints: 0.95,
+    glints: 1.05,
     sparkles: 0.4,
     sparkleSize: 1.25,
     ambient: 0.2,
@@ -32,7 +32,7 @@ export const heroOptions: Options = {
     feather: 0.15,
     broadLight: 0.25,
     dispersion: 0.35,
-    warmth: 0.3,
+    warmth: 0.1,
     saturation: 1.15,
     softness: 1
   }
@@ -53,8 +53,8 @@ export type HeroControl = {
  * `perspective`, `solver`, `resolution`, `seed`) stay out on purpose.
  */
 export const heroControls: HeroControl[] = [
-  { key: "radius", label: "Brush size", min: 0.02, max: 0.15, step: 0.0025 },
-  { key: "force", label: "Force", min: 0.1, max: 1.5, step: 0.01 },
+  { key: "radius", label: "Brush size", min: 0.01, max: 0.15, step: 0.0025 },
+  { key: "force", label: "Force", min: 0.1, max: 2.5, step: 0.01 },
   { key: "persistence", label: "Persistence", min: 1, max: 15, step: 0.1 },
   { key: "glints", label: "Glints", min: 0, max: 2, step: 0.01 },
   { key: "warmth", label: "Warmth", min: 0, max: 1, step: 0.01 }

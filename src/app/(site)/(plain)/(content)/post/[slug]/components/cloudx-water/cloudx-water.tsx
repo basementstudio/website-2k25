@@ -33,14 +33,7 @@ export function CloudxWater({ caption }: CloudxWaterProps) {
   })
 
   return (
-    <figure
-      className={clsx(
-        "custom-block flex w-full flex-col gap-y-2",
-        // Break out of the 846px article column to the width of the post's
-        // 10-column track (centered on the article), capped at 1312px.
-        "lg:relative lg:left-1/2 lg:w-[min(1312px,calc((100vw-10.25rem)*10/12+6.75rem))] lg:max-w-none lg:-translate-x-1/2"
-      )}
-    >
+    <figure className="custom-block flex w-full flex-col gap-y-2">
       <div
         ref={trackRef}
         className="relative aspect-video w-full touch-pan-y select-none overflow-hidden after:pointer-events-none after:absolute after:inset-0 after:border after:border-brand-w1/20 lg:aspect-[12/5]"
@@ -56,7 +49,7 @@ export function CloudxWater({ caption }: CloudxWaterProps) {
           src={heroPoster}
           alt="Water over the CloudX hero painting"
           fill
-          sizes="(max-width: 1024px) 100vw, 1312px"
+          sizes="(max-width: 768px) 100vw, 846px"
           draggable={false}
           className={clsx(
             "pointer-events-none object-cover transition-opacity duration-700 ease-out motion-reduce:transition-none",
