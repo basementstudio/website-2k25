@@ -190,7 +190,8 @@ export const Content = ({ post }: ContentProps) => {
                             <Image
                               src={img.src}
                               fill
-                              sizes="(max-width: 768px) 100vw, 720px"
+                              sizes="(max-width: 1024px) 100vw, 846px"
+                              quality={90}
                               className="object-cover"
                               alt={img.alt ?? "Blog image"}
                             />
@@ -332,7 +333,8 @@ export const Content = ({ post }: ContentProps) => {
                                 <Image
                                   src={img.src}
                                   fill
-                                  sizes="(max-width: 768px) 100vw, 720px"
+                                  sizes="(max-width: 1024px) 50vw, 423px"
+                                  quality={90}
                                   className="object-cover"
                                   alt={img.alt || "Blog image"}
                                 />
