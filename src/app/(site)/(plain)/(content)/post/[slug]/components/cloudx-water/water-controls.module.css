@@ -8,7 +8,7 @@
 
 .root :global(.dialkit-slider) {
   @apply absolute inset-0 flex cursor-pointer select-none items-center gap-2 overflow-hidden bg-brand-g2/40 pl-2.5 pr-3 outline-none;
-  touch-action: none;
+  touch-action: pan-y;
 }
 
 .root :global(.dialkit-slider:focus-visible) {
