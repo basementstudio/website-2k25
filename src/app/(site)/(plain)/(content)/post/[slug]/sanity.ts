@@ -24,7 +24,10 @@ export interface PostDetail {
   intro: PortableTextBlock[] | null
   content: PortableTextBlock[] | null
   categories: Array<{ title: string; slug: string }> | null
-  authors: Array<{ title: string }> | null
+  authors: Array<{
+    title: string
+    socialNetworks: Array<{ platform: string; url: string }> | null
+  }> | null
   heroImage: SanityImage | null
   heroVideo: string | null
 }
@@ -80,7 +83,7 @@ export async function fetchPostBySlug(
       }
     },
     categories[]->{ title, "slug": slug.current },
-    authors[]->{ title },
+    authors[]->{ title, socialNetworks[]{ platform, url } },
     heroImage ${imageFragment},
     heroVideo
   }`
@@ -174,9 +177,7 @@ export async function fetchAllPostSlugs(): Promise<string[]> {
   })
 }
 
-export async function fetchPostMeta(
-  slug: string
-): Promise<{
+export async function fetchPostMeta(slug: string): Promise<{
   title: string
   intro: PortableTextBlock[] | null
   ogImage: SanityImage | null

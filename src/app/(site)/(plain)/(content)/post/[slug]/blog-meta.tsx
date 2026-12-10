@@ -1,6 +1,9 @@
+import { Fragment } from "react"
+
 import { LinkedInIcon, XIcon } from "@/components/icons/icons"
 import { Link } from "@/components/primitives/link"
 import { formatDate } from "@/utils/format-date"
+import { findXProfileUrl } from "@/utils/social-platform"
 
 const socialLinks = [
   {
@@ -27,7 +30,44 @@ interface BlogMetaProps {
   title: string
   date: string | null
   categories?: Array<{ title: string; slug: string }> | null
-  authors?: Array<{ title: string }> | null
+  authors?: BlogAuthor[] | null
+}
+
+interface BlogAuthor {
+  title: string
+  socialNetworks?: Array<{ platform: string; url: string }> | null
+}
+
+const AuthorName = ({ author }: { author: BlogAuthor }) => {
+  const xProfileUrl = findXProfileUrl(author.socialNetworks)
+
+  if (!xProfileUrl) return author.title
+
+  return (
+    <Link
+      href={xProfileUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="underline-offset-2 hover:text-brand-w1 hover:underline"
+    >
+      {author.title}
+    </Link>
+  )
+}
+
+const Authors = ({ authors }: { authors?: BlogAuthor[] | null }) => {
+  if (!authors?.length) return "basement.studio"
+
+  return (
+    <span>
+      {authors.map((author, index) => (
+        <Fragment key={author.title}>
+          {index > 0 && ", "}
+          <AuthorName author={author} />
+        </Fragment>
+      ))}
+    </span>
+  )
 }
 
 interface BlogMetaComponentProps {
@@ -60,8 +100,7 @@ export const BlogMeta = ({ data, categories }: BlogMetaComponentProps) => (
             ? formatDate(data.date, false, "UTC")
             : null}
           <span className="inline-block size-1 bg-brand-g1" />{" "}
-          {data.authors?.map((author) => author.title).join(", ") ||
-            "basement.studio"}
+          <Authors authors={data.authors} />
         </p>
         <div className="flex gap-2">
           {socialLinks.map((social, index) => (
