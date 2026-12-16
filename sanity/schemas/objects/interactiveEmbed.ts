@@ -1,7 +1,8 @@
 import { defineField, defineType } from "sanity"
 
 export const interactiveEmbeds = [
-  { title: "CloudX water", value: "cloudx-water" }
+  { title: "CloudX water", value: "cloudx-water" },
+  { title: "CloudX paint footer", value: "cloudx-paint" }
 ] as const
 
 export type InteractiveEmbedName = (typeof interactiveEmbeds)[number]["value"]

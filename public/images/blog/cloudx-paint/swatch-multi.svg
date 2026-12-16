@@ -1,0 +1,12 @@
+<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g clip-path="url(#c)">
+<rect width="16" height="16" rx="8" fill="white"/>
+<g filter="url(#b)"><circle cx="10" cy="4" r="10" fill="#62734C"/></g>
+<g filter="url(#b)"><circle cx="2" cy="14" r="10" fill="#5A5478"/></g>
+<g filter="url(#b)"><circle cx="17" cy="14" r="10" fill="#A55F3D"/></g>
+</g>
+<defs>
+<filter id="b" x="-1" y="-1" width="3" height="3" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="4"/></filter>
+<clipPath id="c"><rect width="16" height="16" rx="8"/></clipPath>
+</defs>
+</svg>
