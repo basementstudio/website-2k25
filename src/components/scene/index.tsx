@@ -52,6 +52,8 @@ const PhysicsWorld = dynamic(
   { ssr: false }
 )
 
+const DESKTOP_DPR: [number, number] = [1, 2]
+
 export const Scene = () => {
   // Per-field selectors: destructuring the whole store re-rendered the entire
   // <Canvas> subtree on every unrelated navigation-store write.
@@ -76,7 +78,7 @@ export const Scene = () => {
   // mobile canvas at retina resolution roughly quadruples the per-frame GPU
   // and post-processing cost on the phones already struggling with INP.
   const [dpr, setDpr] = useState<number | [number, number]>(() =>
-    typeof window !== "undefined" && window.innerWidth < 1024 ? 1 : [1, 2]
+    typeof window !== "undefined" && window.innerWidth < 1024 ? 1 : DESKTOP_DPR
   )
   useTabKeyHandler()
 
@@ -88,7 +90,7 @@ export const Scene = () => {
       const hasFinePointer = window.matchMedia("(pointer: fine)").matches
 
       setIsTouchOnly(hasTouchScreen && hasCoarsePointer && !hasFinePointer)
-      setDpr(window.innerWidth < 1024 ? 1 : [1, 2])
+      setDpr(window.innerWidth < 1024 ? 1 : DESKTOP_DPR)
     }
 
     detectTouchOnly()
@@ -183,51 +185,50 @@ export const Scene = () => {
             isTouchOnly && !isBasketball && "!pointer-events-none"
           )}
         >
-          <AnimationController>
-            <UpdateCanvasCursor />
-            <Renderer
-              sceneChildren={
-                <>
-                  <DoomJs />
-                  <Suspense fallback={null}>
-                    <Inspectables />
-                  </Suspense>
-                  <Suspense fallback={null}>
-                    <Map />
-                  </Suspense>
-                  <BakesLoader />
-                  <Suspense fallback={null}>
-                    <WebGlTunnelOut />
-                  </Suspense>
-                  <Suspense fallback={null}>
-                    <CameraController />
-                  </Suspense>
-                  <Suspense fallback={null}>
-                    <Sparkles />
-                  </Suspense>
-                  {/* Never unmount: tearing a world down while its bodies are
+          <AnimationController />
+          <UpdateCanvasCursor />
+          <Renderer
+            sceneChildren={
+              <>
+                <DoomJs />
+                <Suspense fallback={null}>
+                  <Inspectables />
+                </Suspense>
+                <Suspense fallback={null}>
+                  <Map />
+                </Suspense>
+                <BakesLoader />
+                <Suspense fallback={null}>
+                  <WebGlTunnelOut />
+                </Suspense>
+                <Suspense fallback={null}>
+                  <CameraController />
+                </Suspense>
+                <Suspense fallback={null}>
+                  <Sparkles />
+                </Suspense>
+                {/* Never unmount: tearing a world down while its bodies are
                       being removed throws out of rapier's wasm. */}
-                  <Suspense fallback={null}>
-                    <PhysicsWorld paused={!isBasketball && !isBlog}>
-                      <Lamp />
-                      {isBasketball && (
-                        <ErrorBoundary>
-                          <HoopMinigame />
-                        </ErrorBoundary>
-                      )}
-                    </PhysicsWorld>
-                  </Suspense>
-                  <Suspense fallback={null}>
-                    <CharacterInstanceConfig />
-                    <CharactersSpawn />
-                  </Suspense>
-                  <Suspense fallback={null}>
-                    <Pets />
-                  </Suspense>
-                </>
-              }
-            />
-          </AnimationController>
+                <Suspense fallback={null}>
+                  <PhysicsWorld paused={!isBasketball && !isBlog}>
+                    <Lamp />
+                    {isBasketball && (
+                      <ErrorBoundary>
+                        <HoopMinigame />
+                      </ErrorBoundary>
+                    )}
+                  </PhysicsWorld>
+                </Suspense>
+                <Suspense fallback={null}>
+                  <CharacterInstanceConfig />
+                  <CharactersSpawn />
+                </Suspense>
+                <Suspense fallback={null}>
+                  <Pets />
+                </Suspense>
+              </>
+            }
+          />
         </Canvas>
       </div>
     </>

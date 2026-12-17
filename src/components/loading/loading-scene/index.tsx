@@ -100,7 +100,7 @@ function LoadingScene({ modelUrl }: { modelUrl: string }) {
   const solidMaterial = solid.material as ShaderMaterial
 
   useFrame(({ clock }) => {
-    const elapsedTime = clock.getElapsedTime()
+    const elapsedTime = clock.elapsedTime
     const material = solid.material as any
     material.uniforms.uTime.value = elapsedTime
   })
@@ -226,7 +226,7 @@ function LoadingScene({ modelUrl }: { modelUrl: string }) {
    * */
   const updated = useRef(false)
   useFrame(({ camera: C, scene, clock }) => {
-    const elapsedTime = clock.getElapsedTime()
+    const elapsedTime = clock.elapsedTime
     renderCount.current++
     const time = elapsedTime
 
@@ -318,15 +318,8 @@ function LoadingScene({ modelUrl }: { modelUrl: string }) {
     vRefsFloor.prevSmoothPointer.copy(vRefsFloor.smoothPointer)
 
     raycaster.setFromCamera(pointer, camera)
-    const intersects = raycaster.intersectObject(solid)
-
-    if (intersects.length) {
-      const sortedInt = intersects.sort((a, b) => a.distance - b.distance)
-
-      const int = sortedInt[0]
-      const distance = int.distance
-      vRefsFloor.depth = distance
-    }
+    const [hit] = raycaster.intersectObject(solid)
+    if (hit) vRefsFloor.depth = hit.distance
 
     vRefsFloor.uv.copy(vRefsFloor.smoothPointer)
 

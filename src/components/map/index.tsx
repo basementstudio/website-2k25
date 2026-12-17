@@ -55,6 +55,10 @@ export const Map = memo(() => {
 
   useFrameLoop()
 
+  const isBasketball = useNavigationStore(
+    (state) => state.currentScene?.name === "basketball"
+  )
+  const hoop = useMesh((state) => state.basketball.hoop)
   const tabs = useNavigationStore((state) => state.currentScene?.tabs)
 
   const routingMeshes = useMemo(() => {
@@ -92,7 +96,6 @@ export const Map = memo(() => {
 
         if (child.name === "SM_TvScreen_4" && "isMesh" in child) {
           const meshChild = child as Mesh
-          useMesh.setState({ cctv: { screen: meshChild } })
           const texture = cctvConfig.renderTarget.read.texture
 
           const diffuseUniform = { value: texture }
@@ -289,12 +292,10 @@ export const Map = memo(() => {
       <Clock />
 
       {/* Basketball */}
-      {useMesh.getState().basketball.hoop && (
-        <primitive object={useMesh.getState().basketball.hoop as Mesh} />
-      )}
+      {hoop && <primitive object={hoop} />}
       <Net />
-      <LedScoreboard />
-      <LedLeaderboard />
+      {isBasketball && <LedScoreboard />}
+      {isBasketball && <LedLeaderboard />}
 
       {/* Routing */}
       {tabs?.map((tab) => {

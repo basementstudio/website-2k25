@@ -7,10 +7,8 @@ export const createPostProcessingMaterial = () =>
   new ShaderMaterial({
     uniforms: {
       uMainTexture: { value: null },
-      uDepthTexture: { value: null },
       aspect: { value: 1 },
       resolution: { value: new Vector2(1, 1) },
-      uTime: { value: 0.0 },
       uOpacity: { value: 1.0 },
 
       uActiveBloom: { value: 1 },

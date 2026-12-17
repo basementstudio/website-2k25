@@ -1,11 +1,15 @@
 import { Matrix3, MeshStandardMaterial, Vector3 } from "three"
 import { Color, ShaderMaterial } from "three"
-import { create } from "zustand"
 
 import fragmentShader from "./fragment.glsl"
 import vertexShader from "./vertex.glsl"
 
 export const GLOBAL_SHADER_MATERIAL_NAME = "global-shader-material"
+
+export const inspectionUniforms = {
+  inspectingEnabled: { value: false },
+  fadeFactor: { value: 0 }
+}
 
 export const outdoorTintUniform = { value: new Vector3(1, 1, 1) }
 export const outdoorEmissiveUniform = { value: 1 }
@@ -58,7 +62,6 @@ export const createGlobalShaderMaterial = (
     baseColor: { value: baseColor },
     opacity: { value: baseOpacity },
     noiseFactor: { value: 0.5 },
-    uTime: { value: 0.0 },
     alphaMap: { value: alphaMap },
     alphaMapTransform: { value: new Matrix3().identity() },
     emissive: { value: baseMaterial.emissive || new Vector3() },
@@ -70,9 +73,8 @@ export const createGlobalShaderMaterial = (
     emissiveMap: { value: emissiveMap },
 
     // Inspectables
-    inspectingEnabled: { value: false },
+    ...inspectionUniforms,
     inspectingFactor: { value: 0 },
-    fadeFactor: { value: 0 },
 
     // Lamp
     lampLightmap: { value: null },
@@ -169,32 +171,7 @@ export const createGlobalShaderMaterial = (
   material.needsUpdate = true
   material.customProgramCacheKey = () => GLOBAL_SHADER_MATERIAL_NAME
 
-  useCustomShaderMaterial.getState().addMaterial(material)
-
   baseMaterial.dispose()
 
   return material
 }
-
-interface CustomShaderMaterialStore {
-  /**
-   * Will not cause re-renders to use this object
-   */
-  materialsRef: Record<string, ShaderMaterial>
-  addMaterial: (material: ShaderMaterial) => void
-  removeMaterial: (id: number) => void
-}
-
-export const useCustomShaderMaterial = create<CustomShaderMaterialStore>(
-  (_set, get) => ({
-    materialsRef: {},
-    addMaterial: (material) => {
-      const materials = get().materialsRef
-      materials[material.id] = material
-    },
-    removeMaterial: (id) => {
-      const materials = get().materialsRef
-      delete materials[id]
-    }
-  })
-)

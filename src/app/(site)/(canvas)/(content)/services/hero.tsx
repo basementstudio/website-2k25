@@ -1,5 +1,3 @@
-"use client"
-
 import { PortableText } from "@portabletext/react"
 import Image from "next/image"
 
@@ -25,6 +23,7 @@ export const Hero = ({ data, className }: HeroProps) => {
         <Image
           alt={heroImg.alt || "Services image"}
           src={heroImg.src}
+          sizes="25vw"
           width={heroImg.width}
           height={heroImg.height}
           className="hidden lg:col-start-6 lg:col-end-9 lg:block"

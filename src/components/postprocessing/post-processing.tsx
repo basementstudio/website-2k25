@@ -3,7 +3,6 @@ import { useThree } from "@react-three/fiber"
 import { animate, MotionValue } from "motion"
 import { memo, useEffect, useMemo, useRef } from "react"
 import {
-  DepthTexture,
   OrthographicCamera as ThreeOrthographicCamera,
   ShaderMaterial,
   Texture,
@@ -22,8 +21,6 @@ import { usePostprocessingSettings } from "./use-postprocessing-settings"
 interface PostProcessingProps {
   material: ShaderMaterial
   mainTexture: Texture
-  depthTexture: DepthTexture
-  bloomTexture: Texture
   bloomResolution: Vector2
   cameraRef: React.RefObject<ThreeOrthographicCamera | null>
 }
@@ -31,8 +28,6 @@ interface PostProcessingProps {
 const Inner = ({
   material,
   mainTexture,
-  depthTexture,
-  bloomTexture,
   bloomResolution,
   cameraRef
 }: PostProcessingProps) => {
@@ -143,33 +138,20 @@ const Inner = ({
   const screenHeight = useThree((state) => state.size.height)
 
   useEffect(() => {
-    const controller = new AbortController()
-
     material.uniforms.resolution.value.set(screenWidth, screenHeight)
 
     material.uniforms.uActiveBloom.value = isMobile ? 0 : 1
 
     material.uniforms.uMainTexture.value = mainTexture
-    material.uniforms.uDepthTexture.value = depthTexture
-    material.uniforms.uBloomTexture.value = bloomTexture
     material.uniforms.uBloomResolution.value.copy(bloomResolution)
-
-    return () => controller.abort()
-
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
+    material,
     mainTexture,
-    depthTexture,
-    bloomTexture,
     bloomResolution,
     isMobile,
     screenWidth,
     screenHeight
   ])
-
-  useFrameCallback((_, __, elapsedTime) => {
-    material.uniforms.uTime.value = elapsedTime
-  })
 
   return (
     <>

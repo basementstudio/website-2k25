@@ -146,9 +146,9 @@ export function CRTMesh({ texture }: CRTMeshProps) {
   )
 
   // Update time uniform for animated effects
-  useFrameCallback((state) => {
+  useFrameCallback((_, __, elapsedTime) => {
     if (materialRef.current) {
-      materialRef.current.uniforms.uTime.value = state.clock.getElapsedTime()
+      materialRef.current.uniforms.uTime.value = elapsedTime
     }
   })
 

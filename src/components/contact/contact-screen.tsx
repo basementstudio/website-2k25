@@ -12,9 +12,8 @@ import { Link } from "../primitives/link"
 import { useContactStore } from "./contact-store"
 
 export const ContactScreen = () => {
-  const contentRef = useRef(null)
+  const contentRef = useRef<HTMLDivElement>(null)
   const formRef = useRef<HTMLFormElement>(null)
-  const updatePositionRef = useRef<(() => void) | null>(null)
   const animation = useAnimation()
   const worker = useContactStore((state) => state.worker)
   const closeContact = useContactStore.getState().setIsContactOpen
@@ -34,12 +33,13 @@ export const ContactScreen = () => {
   useEffect(() => {
     if (!worker) return
 
+    let outroTimer: ReturnType<typeof setTimeout>
     const handleMessage = (e: MessageEvent) => {
       const { type, screenPos, dimensions } = e.data
 
       if (type === "update-screen-skinned-matrix") {
         if (contentRef.current) {
-          const element = contentRef.current as HTMLDivElement
+          const element = contentRef.current
           element.style.left = `${screenPos.x * 100 + 0.2}%`
           element.style.top = `${screenPos.y * 100}%`
         }
@@ -74,7 +74,8 @@ export const ContactScreen = () => {
             worker.postMessage({ type: "run-outro-animation" })
           })
       } else if (type === "outro-complete") {
-        setTimeout(() => {
+        clearTimeout(outroTimer)
+        outroTimer = setTimeout(() => {
           useContactStore.getState().setIsAnimating(false)
           worker.postMessage({ type: "scale-down-animation-complete" })
         }, 500)
@@ -86,9 +87,7 @@ export const ContactScreen = () => {
     worker.addEventListener("message", handleMessage)
     return () => {
       worker.removeEventListener("message", handleMessage)
-      if (updatePositionRef.current) {
-        window.removeEventListener("resize", updatePositionRef.current)
-      }
+      clearTimeout(outroTimer)
     }
   }, [worker, animation])
 

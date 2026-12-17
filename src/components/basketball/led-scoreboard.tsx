@@ -2,7 +2,6 @@ import { useThree } from "@react-three/fiber"
 import { useEffect, useMemo } from "react"
 import { CanvasTexture, SRGBColorSpace } from "three"
 
-import { useNavigationStore } from "@/components/navigation-handler/navigation-store"
 import { useMinigameStore } from "@/store/minigame-store"
 
 import {
@@ -82,9 +81,6 @@ const drawBoard = (
 }
 
 export const LedScoreboard = () => {
-  const isBasketball = useNavigationStore(
-    (state) => state.currentScene?.name === "basketball"
-  )
   const invalidate = useThree((state) => state.invalidate)
   const clockText = useMinigameStore((state) =>
     formatClock(state.timeRemaining)
@@ -111,8 +107,6 @@ export const LedScoreboard = () => {
   }, [ctx, texture, clockText, scoreText, invalidate])
 
   useEffect(() => () => texture.dispose(), [texture])
-
-  if (!isBasketball) return null
 
   return (
     <mesh position={BOARD_POSITION}>
