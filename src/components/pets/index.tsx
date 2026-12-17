@@ -73,8 +73,10 @@ export function Pets() {
     }
   } = useAssets()
 
-  const pureTexture = useTexture(pureTextureUrl)
-  const bostonTexture = useTexture(bostonTextureUrl)
+  const [pureTexture, bostonTexture] = useTexture([
+    pureTextureUrl,
+    bostonTextureUrl
+  ])
 
   const petsGltf = useKTX2GLTF(model) as unknown as PetsGLTF
 

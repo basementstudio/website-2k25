@@ -22,7 +22,6 @@ interface AppLoadingState {
   canvasVisible: boolean
   showLoadingCanvas: boolean
   canRunMainApp: boolean
-  offscreenCanvasReady: boolean
   worker: Worker | null
   canvasUnavailable: boolean
   canvasBootTimedOut: boolean
@@ -37,10 +36,6 @@ export const useAppLoadingStore = create<AppLoadingState>((set, get) => {
     isCanvasInPage: false,
     // Current route's canvas visibility (toggled per route by <SetCanvasMode>).
     canvasVisible: false,
-    /**
-     * Used to check if the offscreen canvas is ready
-     */
-    offscreenCanvasReady: false,
     /**
      * Used to show/hide loading canvas
      */

@@ -51,10 +51,12 @@ function CharacterInstanceConfigInner() {
     characters.model
   ) as unknown as CharactersGLTF
 
-  const textureBody = useTexture(characters.textureBody)
-  const textureFaces = useTexture(characters.textureFaces)
-  const textureArms = useTexture(characters.textureArms)
-  const textureComic = useTexture(characters.textureComic)
+  const [textureBody, textureFaces, textureArms, textureComic] = useTexture([
+    characters.textureBody,
+    characters.textureFaces,
+    characters.textureArms,
+    characters.textureComic
+  ])
 
   const { fadeFactor } = useFadeAnimation()
 

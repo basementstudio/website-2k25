@@ -1,6 +1,7 @@
 import { Canvas as OffscreenCanvas } from "@react-three/offscreen"
 import * as Sentry from "@sentry/nextjs"
-import { useEffect } from "react"
+import { useEffect, useRef } from "react"
+import { preload } from "react-dom"
 
 import { useAssets } from "@/components/assets-provider"
 import { markCanvasBootStage } from "@/lib/canvas-boot"
@@ -14,12 +15,12 @@ const REVEAL_TIMEOUT_MS = 1500
 
 function dismissLoader() {
   useAppLoadingStore.setState({
-    showLoadingCanvas: false,
-    offscreenCanvasReady: true
+    showLoadingCanvas: false
   })
 }
 
 function LoadingCanvas({ hide }: { hide: boolean }) {
+  const wireframeReady = useRef(false)
   const { officeWireframe } = useAssets()
   const worker = useAppLoadingStore((state) => state.worker)
   const currentScene = useNavigationStore((state) => state.currentScene)
@@ -35,6 +36,7 @@ function LoadingCanvas({ hide }: { hide: boolean }) {
       return
     }
 
+    wireframeReady.current = false
     let loader: Worker
     try {
       loader = new Worker(
@@ -47,6 +49,11 @@ function LoadingCanvas({ hide }: { hide: boolean }) {
       return
     }
 
+    preload(officeWireframe, {
+      as: "fetch",
+      crossOrigin: "anonymous",
+      fetchPriority: "high"
+    })
     markCanvasBootStage("worker-spawned")
     useAppLoadingStore.setState({ worker: loader })
 
@@ -65,7 +72,7 @@ function LoadingCanvas({ hide }: { hide: boolean }) {
           break
         case "offscreen-canvas-loaded":
           markCanvasBootStage("offscreen-ready")
-          useAppLoadingStore.setState({ offscreenCanvasReady: true })
+          wireframeReady.current = true
           break
       }
     }
@@ -107,7 +114,7 @@ function LoadingCanvas({ hide }: { hide: boolean }) {
 
   useEffect(() => {
     if (!canRunMainApp || hide) return
-    if (!worker || !useAppLoadingStore.getState().offscreenCanvasReady) {
+    if (!worker || !wireframeReady.current) {
       dismissLoader()
       return
     }
@@ -133,7 +140,6 @@ function LoadingCanvas({ hide }: { hide: boolean }) {
         worker={worker}
         fallback={null}
         frameloop="always"
-        dpr={1}
         gl={{ antialias: true, alpha: true }}
       />
     </div>
