@@ -7,21 +7,6 @@
 
 import type { AssetsResult } from "@/components/assets-provider/fetch-assets"
 
-export const MAP_MODEL_KEYS = [
-  "office",
-  "officeItems",
-  "officeWireframe",
-  "outdoor",
-  "outdoorCars",
-  "godrays",
-  "routingElements",
-  "basketball",
-  "basketballNet",
-  "contactPhone"
-] as const
-
-export type MapModelKey = (typeof MAP_MODEL_KEYS)[number]
-
 export type AssetsBase = Omit<
   AssetsResult,
   "inspectables" | "scenes" | "physicsParams"

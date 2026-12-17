@@ -5,14 +5,13 @@ import dynamic from "next/dynamic"
 import { Suspense, useEffect, useRef, useState } from "react"
 import * as THREE from "three"
 
-import ErrorBoundary from "@/components/basketball/error-boundary"
 import { CameraController } from "@/components/camera/camera-controller"
 import { CharacterInstanceConfig } from "@/components/characters/character-instancer"
 import { CharactersSpawn } from "@/components/characters/characters-spawn"
 import { UpdateCanvasCursor } from "@/components/custom-cursor"
 import { Debug } from "@/components/debug"
 import { Inspectables } from "@/components/inspectables/inspectables"
-import { Lamp } from "@/components/lamp"
+import { useAppLoadingStore } from "@/components/loading/app-loading-handler"
 import { Map } from "@/components/map"
 import { BakesLoader } from "@/components/map/bakes"
 import { useNavigationStore } from "@/components/navigation-handler/navigation-store"
@@ -27,30 +26,26 @@ import { cn } from "@/utils/cn"
 
 import { DoomJs } from "../doom-js"
 
-const HoopMinigame = dynamic(
-  () =>
-    import("@/components/basketball/hoop-minigame").then(
-      (mod) => mod.HoopMinigame
-    ),
-  { ssr: false }
-)
+const PhysicsWorld = dynamic(() => import("./physics-world"), { ssr: false })
 
-const PhysicsWorld = dynamic(
-  () =>
-    import("@react-three/rapier").then((mod) => {
-      const { Physics } = mod
-      return function PhysicsWrapper({
-        children,
-        paused
-      }: {
-        children: React.ReactNode
-        paused: boolean
-      }) {
-        return <Physics paused={paused}>{children}</Physics>
-      }
-    }),
-  { ssr: false }
-)
+function ScenePhysics() {
+  const basketball = useNavigationStore(
+    (state) => state.currentScene?.name === "basketball"
+  )
+  const blog = useNavigationStore(
+    (state) => state.currentScene?.name === "blog"
+  )
+  const ready = useAppLoadingStore((state) => state.canRunMainApp)
+  const active = basketball || blog
+  const [started, setStarted] = useState(active)
+
+  useEffect(() => {
+    if (active) setStarted(true)
+  }, [active])
+
+  if (!started && !active && !ready) return null
+  return <PhysicsWorld paused={!active} basketball={basketball} />
+}
 
 const DESKTOP_DPR: [number, number] = [1, 2]
 
@@ -62,9 +57,6 @@ export const Scene = () => {
   )
   const isBasketball = useNavigationStore(
     (state) => state.currentScene?.name === "basketball"
-  )
-  const isBlog = useNavigationStore(
-    (state) => state.currentScene?.name === "blog"
   )
   const isFullHeightScene = useNavigationStore((state) => {
     const name = state.currentScene?.name
@@ -210,14 +202,7 @@ export const Scene = () => {
                 {/* Never unmount: tearing a world down while its bodies are
                       being removed throws out of rapier's wasm. */}
                 <Suspense fallback={null}>
-                  <PhysicsWorld paused={!isBasketball && !isBlog}>
-                    <Lamp />
-                    {isBasketball && (
-                      <ErrorBoundary>
-                        <HoopMinigame />
-                      </ErrorBoundary>
-                    )}
-                  </PhysicsWorld>
+                  <ScenePhysics />
                 </Suspense>
                 <Suspense fallback={null}>
                   <CharacterInstanceConfig />

@@ -23,11 +23,6 @@ const marks: Partial<Record<BootStage, number>> = {}
 const inFlight = new Set<string>()
 let restoreManager: (() => void) | null = null
 
-// Resource timing lists only completed requests, and the preload hints miss
-// what boot actually blocks on (use-preload-assets.ts excludes MAP_MODEL_KEYS
-// and matcaps, both of which gate <Bakes/>). The loading manager sees every
-// useLoader and KTX2Loader.loadAsync. Patch itemStart/itemEnd, not
-// onStart/onLoad: drei's Progress module owns those handler slots.
 const trackLoaderRequests = () => {
   const manager = DefaultLoadingManager
   const { itemStart, itemEnd, itemError } = manager

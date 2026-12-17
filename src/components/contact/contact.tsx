@@ -118,5 +118,5 @@ export const Contact = () => {
   const { isMobile } = useDeviceDetect()
   const isMobileWidth = useMedia("(max-width: 400px)")
 
-  return isMobile || isMobileWidth ? null : <RenderContact />
+  return isMobile === false && !isMobileWidth ? <RenderContact /> : null
 }

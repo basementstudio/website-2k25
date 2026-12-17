@@ -156,7 +156,8 @@ export const ArcadeScreen = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [arcadeScreen, screenPosition])
 
-  if (!CAMERA_CONFIGS || !arcadeScreen) return null
+  if (!CAMERA_CONFIGS || !arcadeScreen || (!hasVisitedArcade && !isLabRoute))
+    return null
 
   return (
     <RenderTexture
@@ -171,14 +172,11 @@ export const ArcadeScreen = () => {
       />
 
       <Suspense fallback={null}>
-        <ScreenUI visible={(hasVisitedArcade || isLabRoute) && !isInGame} />
+        <ScreenUI visible={!isInGame} />
       </Suspense>
 
       <Suspense fallback={null}>
-        <ArcadeGame
-          visible={(hasVisitedArcade || isLabRoute) && isInGame}
-          screenMaterial={screenMaterial}
-        />
+        <ArcadeGame visible={isInGame} screenMaterial={screenMaterial} />
       </Suspense>
     </RenderTexture>
   )

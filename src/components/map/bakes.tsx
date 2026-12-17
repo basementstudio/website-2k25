@@ -77,24 +77,22 @@ const useBakes = (): Record<string, Bake> => {
     [bakes]
   )
 
+  const occlusionUrls = withAmbientOcclusion.map(
+    (bake) => bake.ambientOcclusion
+  )
+  const matcapUrls = matcaps.map((matcap) => matcap.file)
+  const reflexUrls = glassReflexes.map((reflex) => reflex.url)
+
+  useLoader.preload(TextureLoader, occlusionUrls)
+  useLoader.preload(TextureLoader, matcapUrls)
+  useLoader.preload(TextureLoader, reflexUrls)
+
   const loadedLightmaps = useKTX2Textures(
     withLightmap.map((bake) => bake.lightmap)
   )
-
-  const loadedAmbientOcclusion = useLoader(
-    TextureLoader,
-    withAmbientOcclusion.map((bake) => bake.ambientOcclusion)
-  )
-
-  const loadedMatcaps = useLoader(
-    TextureLoader,
-    matcaps.map((matcap) => matcap.file)
-  )
-
-  const loadedReflexes = useLoader(
-    TextureLoader,
-    glassReflexes.map((reflex) => reflex.url)
-  )
+  const loadedAmbientOcclusion = useLoader(TextureLoader, occlusionUrls)
+  const loadedMatcaps = useLoader(TextureLoader, matcapUrls)
+  const loadedReflexes = useLoader(TextureLoader, reflexUrls)
 
   const meshMaps = useMemo(() => {
     const maps: Record<string, Bake> = {}
@@ -190,10 +188,6 @@ const Bakes = () => {
 
   const scene = useThree((state) => state.scene)
 
-  const setMainAppRunning = useAppLoadingStore(
-    (state) => state.setMainAppRunning
-  )
-
   const setCanRunMainApp = useAppLoadingStore((state) => state.setCanRunMainApp)
 
   useEffect(() => {
@@ -244,12 +238,10 @@ const Bakes = () => {
 
     // Not on mount: bakes can resolve before the models exist.
     setCanRunMainApp(true)
-    const timeout = setTimeout(() => setMainAppRunning(true), 10)
-    const timeout2 = setTimeout(() => (cctvConfig.shouldBakeCCTV = true), 10)
+    const timeout = setTimeout(() => (cctvConfig.shouldBakeCCTV = true), 10)
 
     return () => {
       clearTimeout(timeout)
-      clearTimeout(timeout2)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mapMaterialsReady, bakes])

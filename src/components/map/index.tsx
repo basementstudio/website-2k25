@@ -1,6 +1,6 @@
 "use client"
 
-import { memo, useEffect, useMemo, useRef } from "react"
+import { memo, Suspense, useEffect, useMemo, useRef } from "react"
 import { Mesh, MeshStandardMaterial, Object3D } from "three"
 import * as THREE from "three"
 
@@ -276,8 +276,12 @@ export const Map = memo(() => {
       <SpeakerHover />
 
       {/*Arcade */}
-      <ArcadeScreen />
-      <ArcadeBoard />
+      <Suspense fallback={null}>
+        <ArcadeScreen />
+      </Suspense>
+      <Suspense fallback={null}>
+        <ArcadeBoard />
+      </Suspense>
 
       {/*Blog */}
       <BlogDoor />

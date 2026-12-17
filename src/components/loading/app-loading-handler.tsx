@@ -1,7 +1,6 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { Vector3 } from "three"
 import { create } from "zustand"
 
 import {
@@ -14,12 +13,6 @@ import {
 
 import LoadingCanvas from "./loading-canvas"
 
-export type UpdateCameraCallback = (
-  cameraPosition: Vector3,
-  cameraTarget: Vector3,
-  cameraFov: number
-) => void
-
 // Readiness is reported from inside the R3F tree (<Bakes/>), so a canvas that
 // never boots would leave the overlay up forever.
 const CANVAS_BOOT_TIMEOUT_MS = 20_000
@@ -29,11 +22,9 @@ interface AppLoadingState {
   canvasVisible: boolean
   showLoadingCanvas: boolean
   canRunMainApp: boolean
-  offscreenCanvasReady: boolean
   worker: Worker | null
   canvasUnavailable: boolean
   canvasBootTimedOut: boolean
-  setMainAppRunning: (isAppLoaded: boolean) => void
   setCanRunMainApp: (canRunMainApp: boolean) => void
   reportCanvasUnavailable: () => void
 }
@@ -45,10 +36,6 @@ export const useAppLoadingStore = create<AppLoadingState>((set, get) => {
     isCanvasInPage: false,
     // Current route's canvas visibility (toggled per route by <SetCanvasMode>).
     canvasVisible: false,
-    /**
-     * Used to check if the offscreen canvas is ready
-     */
-    offscreenCanvasReady: false,
     /**
      * Used to show/hide loading canvas
      */
@@ -69,15 +56,6 @@ export const useAppLoadingStore = create<AppLoadingState>((set, get) => {
      * The scene never reported readiness, so 3D interactions will never work
      */
     canvasBootTimedOut: false,
-    /**
-     * This function will tell the loading canvas that is ok to reveal the main app
-     */
-    setMainAppRunning: (isAppLoaded) => {
-      get().worker?.postMessage({
-        type: "update-loading-status",
-        isAppLoaded
-      })
-    },
     /**
      * This function will tell the loading canvas that the main app can run
      */
@@ -112,9 +90,8 @@ export const AppLoadingHandler = () => {
   // This trick is to prevent the white flash that happens when webgl stops
   useEffect(() => {
     if (!showLoadingCanvas) {
-      setTimeout(() => {
-        setRemoveLoadingNode(true)
-      }, 10)
+      const timer = window.setTimeout(() => setRemoveLoadingNode(true), 10)
+      return () => window.clearTimeout(timer)
     }
   }, [showLoadingCanvas])
 
