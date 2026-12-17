@@ -57,7 +57,34 @@ cctvConfig.camera.updateProjectionMatrix()
 
 export const Renderer = memo(RendererInner)
 
+function waitForFirstFrame(gl: WebGLRenderingContext | WebGL2RenderingContext) {
+  const gpu = "fenceSync" in gl ? gl : null
+  const fence = gpu?.fenceSync(gpu.SYNC_GPU_COMMANDS_COMPLETE, 0)
+  let frame: number
+
+  const checkFrame = () => {
+    if (gpu && fence) {
+      const status = gpu.clientWaitSync(fence, 0, 0)
+      if (status === gpu.TIMEOUT_EXPIRED) {
+        frame = requestAnimationFrame(checkFrame)
+        return
+      }
+      gpu.deleteSync(fence)
+    }
+
+    useAppLoadingStore.getState().reportFirstFrame()
+  }
+
+  frame = requestAnimationFrame(checkFrame)
+  return () => {
+    cancelAnimationFrame(frame)
+    if (gpu && fence && gpu.isSync(fence)) gpu.deleteSync(fence)
+  }
+}
+
 function RendererInner({ sceneChildren }: RendererProps) {
+  const cancelFirstFrame = useRef<(() => void) | null>(null)
+
   const mainTarget = useMemo(() => {
     return new WebGLRenderTarget(window.innerWidth, window.innerHeight, {
       type: HalfFloatType,
@@ -101,6 +128,8 @@ function RendererInner({ sceneChildren }: RendererProps) {
 
   useEffect(
     () => () => {
+      cancelFirstFrame.current?.()
+      cancelFirstFrame.current = null
       mainTarget.dispose()
       bloomTarget.dispose()
       postProcessingMaterial.dispose()
@@ -171,6 +200,10 @@ function RendererInner({ sceneChildren }: RendererProps) {
     gl.toneMapping = NoToneMapping
     gl.setRenderTarget(null)
     gl.render(postProcessingScene, postProcessingCameraRef.current)
+
+    if (!cancelFirstFrame.current) {
+      cancelFirstFrame.current = waitForFirstFrame(gl.getContext())
+    }
   }, 1)
 
   return (

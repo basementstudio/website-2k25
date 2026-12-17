@@ -13,8 +13,6 @@ import {
 
 import LoadingCanvas from "./loading-canvas"
 
-// Readiness is reported from inside the R3F tree (<Bakes/>), so a canvas that
-// never boots would leave the overlay up forever.
 const CANVAS_BOOT_TIMEOUT_MS = 20_000
 
 interface AppLoadingState {
@@ -22,10 +20,11 @@ interface AppLoadingState {
   canvasVisible: boolean
   showLoadingCanvas: boolean
   canRunMainApp: boolean
+  firstFrameReady: boolean
   worker: Worker | null
   canvasUnavailable: boolean
   canvasBootTimedOut: boolean
-  setCanRunMainApp: (canRunMainApp: boolean) => void
+  reportFirstFrame: () => void
   reportCanvasUnavailable: () => void
 }
 
@@ -44,6 +43,7 @@ export const useAppLoadingStore = create<AppLoadingState>((set, get) => {
      * Used to check if the main app is running
      */
     canRunMainApp: false,
+    firstFrameReady: false,
     /**
      * Worker canvas for loading screen
      */
@@ -56,13 +56,9 @@ export const useAppLoadingStore = create<AppLoadingState>((set, get) => {
      * The scene never reported readiness, so 3D interactions will never work
      */
     canvasBootTimedOut: false,
-    /**
-     * This function will tell the loading canvas that the main app can run
-     */
-    setCanRunMainApp: (canRunMainApp) => {
-      if (canRunMainApp && get().canvasBootTimedOut) captureCanvasBootRecovery()
-
-      set({ canRunMainApp, canvasBootTimedOut: false })
+    reportFirstFrame: () => {
+      if (get().canvasBootTimedOut) captureCanvasBootRecovery()
+      set({ firstFrameReady: true, canvasBootTimedOut: false })
     },
     /**
      * Vetoes the canvas; <CanvasLayer/> unmounts the whole subtree from here
@@ -81,7 +77,7 @@ export const AppLoadingHandler = () => {
   const showLoadingCanvas = useAppLoadingStore(
     (state) => state.showLoadingCanvas
   )
-  const canRunMainApp = useAppLoadingStore((state) => state.canRunMainApp)
+  const firstFrameReady = useAppLoadingStore((state) => state.firstFrameReady)
   const canvasUnavailable = useAppLoadingStore(
     (state) => state.canvasUnavailable
   )
@@ -98,7 +94,7 @@ export const AppLoadingHandler = () => {
   useEffect(() => {
     // <SetCanvasMode> re-arms isCanvasInPage on navigation, so skip when WebGL
     // is already known dead.
-    if (!isCanvasInPage || canRunMainApp || canvasUnavailable) return
+    if (!isCanvasInPage || firstFrameReady || canvasUnavailable) return
 
     // Starts the clock on the same tick the budget is armed, so both are
     // measured against the same t0.
@@ -117,7 +113,7 @@ export const AppLoadingHandler = () => {
     })
 
     return () => stopCanvasBootTrace()
-  }, [isCanvasInPage, canRunMainApp, canvasUnavailable])
+  }, [isCanvasInPage, firstFrameReady, canvasUnavailable])
 
   if (!isCanvasInPage) {
     return null

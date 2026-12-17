@@ -24,7 +24,7 @@ function LoadingCanvas({ hide }: { hide: boolean }) {
   const { officeWireframe } = useAssets()
   const worker = useAppLoadingStore((state) => state.worker)
   const currentScene = useNavigationStore((state) => state.currentScene)
-  const canRunMainApp = useAppLoadingStore((state) => state.canRunMainApp)
+  const firstFrameReady = useAppLoadingStore((state) => state.firstFrameReady)
 
   useEffect(() => {
     if (
@@ -113,7 +113,7 @@ function LoadingCanvas({ hide }: { hide: boolean }) {
   }, [worker, currentScene])
 
   useEffect(() => {
-    if (!canRunMainApp || hide) return
+    if (!firstFrameReady || hide) return
     if (!worker || !wireframeReady.current) {
       dismissLoader()
       return
@@ -121,7 +121,7 @@ function LoadingCanvas({ hide }: { hide: boolean }) {
     worker.postMessage({ type: "update-loading-status", isAppLoaded: true })
     const deadline = window.setTimeout(dismissLoader, REVEAL_TIMEOUT_MS)
     return () => window.clearTimeout(deadline)
-  }, [worker, canRunMainApp, hide])
+  }, [worker, firstFrameReady, hide])
 
   if (!worker) return null
   const scene = currentScene?.name
@@ -133,7 +133,7 @@ function LoadingCanvas({ hide }: { hide: boolean }) {
         (scene === "basketball" || scene === "lab" || scene === "404") &&
           "inset-x-0 top-0 h-[100svh]",
         hide && "hidden",
-        !canRunMainApp && "bg-black"
+        !firstFrameReady && "bg-black"
       )}
     >
       <OffscreenCanvas

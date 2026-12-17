@@ -188,8 +188,6 @@ const Bakes = () => {
 
   const scene = useThree((state) => state.scene)
 
-  const setCanRunMainApp = useAppLoadingStore((state) => state.setCanRunMainApp)
-
   useEffect(() => {
     markCanvasBootStage("bakes-resolved")
   }, [])
@@ -237,7 +235,7 @@ const Bakes = () => {
     }
 
     // Not on mount: bakes can resolve before the models exist.
-    setCanRunMainApp(true)
+    useAppLoadingStore.setState({ canRunMainApp: true })
     const timeout = setTimeout(() => (cctvConfig.shouldBakeCCTV = true), 10)
 
     return () => {
