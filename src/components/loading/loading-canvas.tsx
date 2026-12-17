@@ -1,11 +1,8 @@
 import { Canvas as OffscreenCanvas } from "@react-three/offscreen"
 import * as Sentry from "@sentry/nextjs"
-import dynamic from "next/dynamic"
-import { useEffect, useRef } from "react"
-import { Vector3 } from "three"
+import { useEffect } from "react"
 
 import { useAssets } from "@/components/assets-provider"
-import { useCurrentScene } from "@/hooks/use-current-scene"
 import { markCanvasBootStage } from "@/lib/canvas-boot"
 import { workerErrorFromMessage, workerErrorReport } from "@/lib/worker-error"
 import { cn } from "@/utils/cn"
@@ -13,113 +10,114 @@ import { cn } from "@/utils/cn"
 import { useNavigationStore } from "../navigation-handler/navigation-store"
 import { useAppLoadingStore } from "./app-loading-handler"
 
-// Fallback component for when the worker fails or isn't supported
-const Fallback = dynamic(
-  () => import("./fallback-loading").then((mod) => mod.FallbackLoading),
-  { ssr: false }
-)
+const REVEAL_TIMEOUT_MS = 1500
+
+function dismissLoader() {
+  useAppLoadingStore.setState({
+    showLoadingCanvas: false,
+    offscreenCanvasReady: true
+  })
+}
 
 function LoadingCanvas({ hide }: { hide: boolean }) {
-  const loadingCanvasWorker = useAppLoadingStore((state) => state.worker)
-
   const { officeWireframe } = useAssets()
-
+  const worker = useAppLoadingStore((state) => state.worker)
   const currentScene = useNavigationStore((state) => state.currentScene)
-
-  const loadedRef = useRef(false)
-
-  useEffect(() => {
-    if (!currentScene || loadedRef.current || !loadingCanvasWorker) return
-
-    // Initialize the loading scene
-    loadingCanvasWorker.postMessage({
-      type: "update-camera-config",
-      actualCamera: {
-        position: new Vector3(
-          currentScene.cameraConfig.position[0],
-          currentScene.cameraConfig.position[1],
-          currentScene.cameraConfig.position[2]
-        ),
-        target: new Vector3(
-          currentScene.cameraConfig.target[0],
-          currentScene.cameraConfig.target[1],
-          currentScene.cameraConfig.target[2]
-        ),
-        fov: currentScene.cameraConfig.fov
-      }
-    })
-  }, [loadingCanvasWorker, currentScene])
-
-  const scene = useCurrentScene()
+  const canRunMainApp = useAppLoadingStore((state) => state.canRunMainApp)
 
   useEffect(() => {
-    const worker = new Worker(
-      new URL("@/workers/loading-worker.tsx", import.meta.url),
-      {
-        type: "module"
-      }
-    )
+    if (
+      !window.Worker ||
+      !HTMLCanvasElement.prototype.transferControlToOffscreen ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      dismissLoader()
+      return
+    }
+
+    let loader: Worker
+    try {
+      loader = new Worker(
+        new URL("@/workers/loading-worker.tsx", import.meta.url),
+        { type: "module" }
+      )
+    } catch (error) {
+      Sentry.captureException(error, { tags: { worker: "loading" } })
+      dismissLoader()
+      return
+    }
 
     markCanvasBootStage("worker-spawned")
-    useAppLoadingStore.setState({ worker })
+    useAppLoadingStore.setState({ worker: loader })
 
-    // start the loading scene
-    worker.postMessage({
-      type: "initialize",
-      modelUrl: officeWireframe
-    })
-
-    worker.addEventListener("message", (e: MessageEvent<{ type: string }>) => {
-      const { type } = e.data
-
-      const forwarded = workerErrorFromMessage(e.data)
+    const handleMessage = (event: MessageEvent<{ type: string }>) => {
+      const forwarded = workerErrorFromMessage(event.data)
       if (forwarded) {
         Sentry.captureException(forwarded, { tags: { worker: "loading" } })
+        dismissLoader()
         return
       }
 
-      if (type === "loading-transition-complete") {
-        useAppLoadingStore.setState({ showLoadingCanvas: false })
+      switch (event.data.type) {
+        case "error":
+        case "loading-transition-complete":
+          dismissLoader()
+          break
+        case "offscreen-canvas-loaded":
+          markCanvasBootStage("offscreen-ready")
+          useAppLoadingStore.setState({ offscreenCanvasReady: true })
+          break
       }
+    }
 
-      if (type === "offscreen-canvas-loaded") {
-        markCanvasBootStage("offscreen-ready")
-        useAppLoadingStore.setState({ offscreenCanvasReady: true })
-      }
-    })
-
-    const handleError = (event: Event) => {
-      console.error("[LoadingCanvas] Worker error:", event)
-      // Uncanceled, it reaches window.onerror and Sentry files a second copy.
+    const handleError = (event: ErrorEvent) => {
       event.preventDefault()
-
       const { error, detail } = workerErrorReport(event, "loading")
       Sentry.captureException(error, {
         tags: { worker: "loading" },
         ...(detail ? { extra: { detail } } : {})
       })
-
-      // `loading-transition-complete` can no longer arrive, so the black
-      // overlay would sit there until the boot timeout. `offscreenCanvasReady`
-      // gates usePreloadAssets, which would otherwise never fire.
-      useAppLoadingStore.setState({
-        showLoadingCanvas: false,
-        offscreenCanvasReady: true
-      })
+      dismissLoader()
     }
 
-    worker.addEventListener("error", handleError)
+    loader.addEventListener("message", handleMessage)
+    loader.addEventListener("error", handleError)
+    loader.postMessage({ type: "initialize", modelUrl: officeWireframe })
 
     return () => {
-      worker.terminate()
+      loader.removeEventListener("message", handleMessage)
+      loader.removeEventListener("error", handleError)
+      loader.terminate()
       useAppLoadingStore.setState({ worker: null })
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [officeWireframe])
 
-  const canRunMainApp = useAppLoadingStore((state) => state.canRunMainApp)
+  useEffect(() => {
+    if (!currentScene || !worker) return
+    const { position, target, fov } = currentScene.cameraConfig
+    worker.postMessage({
+      type: "update-camera-config",
+      actualCamera: {
+        position: { x: position[0], y: position[1], z: position[2] },
+        target: { x: target[0], y: target[1], z: target[2] },
+        fov
+      }
+    })
+  }, [worker, currentScene])
 
-  if (!loadingCanvasWorker) return null
+  useEffect(() => {
+    if (!canRunMainApp || hide) return
+    if (!worker || !useAppLoadingStore.getState().offscreenCanvasReady) {
+      dismissLoader()
+      return
+    }
+    worker.postMessage({ type: "update-loading-status", isAppLoaded: true })
+    const deadline = window.setTimeout(dismissLoader, REVEAL_TIMEOUT_MS)
+    return () => window.clearTimeout(deadline)
+  }, [worker, canRunMainApp, hide])
+
+  if (!worker) return null
+  const scene = currentScene?.name
 
   return (
     <div
@@ -132,9 +130,10 @@ function LoadingCanvas({ hide }: { hide: boolean }) {
       )}
     >
       <OffscreenCanvas
-        worker={loadingCanvasWorker}
-        fallback={<Fallback />}
+        worker={worker}
+        fallback={null}
         frameloop="always"
+        dpr={1}
         gl={{ antialias: true, alpha: true }}
       />
     </div>
