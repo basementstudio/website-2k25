@@ -1,8 +1,9 @@
 "use client"
 
-import { useCallback, useEffect, useState } from "react"
+import { useEffect } from "react"
+import { create } from "zustand"
 
-import { onScoreUpdate } from "@/service/supabase/client"
+import { getTopScores, onScoreUpdate } from "@/service/supabase/client"
 import { useMinigameStore } from "@/store/minigame-store"
 import { cn } from "@/utils/cn"
 
@@ -13,61 +14,48 @@ export interface Score {
   country: string
 }
 
-/** Leaderboard entries, refetched on score submissions and game end. */
-export const useLeaderboardScores = (initialScores: Score[] = []) => {
-  const isGameActive = useMinigameStore((s) => s.isGameActive)
-  const hasPlayed = useMinigameStore((s) => s.hasPlayed)
-  const [highScores, setHighScores] = useState<Score[]>(initialScores)
+export const useLeaderboardScores = create<Score[]>(() => [])
 
-  const fetchScores = useCallback(async () => {
-    try {
-      const response = await fetch(`/api/scores?t=${new Date().getTime()}`, {
-        cache: "no-store",
-        headers: {
-          "Cache-Control": "no-cache"
+export const useSyncLeaderboard = () => {
+  useEffect(() => {
+    let request: AbortController | undefined
+    const refresh = async () => {
+      request?.abort()
+      const controller = new AbortController()
+      request = controller
+      try {
+        const { data, error } = await getTopScores(controller.signal)
+        if (!controller.signal.aborted && !error && Array.isArray(data)) {
+          useLeaderboardScores.setState(data, true)
         }
-      })
-      const { data, error } = await response.json()
-      if (!error && data) {
-        setHighScores(data)
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          console.error("Failed to fetch scores:", error)
+        }
       }
-    } catch (error) {
-      console.error("Failed to fetch scores:", error)
+    }
+
+    refresh()
+    const unsubscribeScores = onScoreUpdate(refresh)
+    const unsubscribeGame = useMinigameStore.subscribe((state, previous) => {
+      if (previous.isGameActive && !state.isGameActive) refresh()
+    })
+
+    return () => {
+      request?.abort()
+      unsubscribeScores()
+      unsubscribeGame()
     }
   }, [])
-
-  useEffect(() => {
-    fetchScores()
-  }, [fetchScores])
-
-  useEffect(() => {
-    const unsubscribe = onScoreUpdate(() => fetchScores())
-    return () => {
-      unsubscribe()
-    }
-  }, [fetchScores])
-
-  useEffect(() => {
-    if (!isGameActive || hasPlayed) {
-      fetchScores()
-    }
-  }, [isGameActive, hasPlayed, fetchScores])
-
-  return highScores
 }
 
 interface ScoreboardProps {
   className?: string
-  initialScores?: Score[]
   isMobile?: boolean
 }
 
-export const Scoreboard = ({
-  className,
-  initialScores = [],
-  isMobile
-}: ScoreboardProps) => {
-  const highScores = useLeaderboardScores(initialScores)
+export const Scoreboard = ({ className, isMobile }: ScoreboardProps) => {
+  const highScores = useLeaderboardScores()
 
   const mobileScores = highScores.slice(0, 6)
   const topScores = isMobile ? mobileScores : highScores

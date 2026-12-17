@@ -5,9 +5,7 @@ import {
   type Material,
   Matrix4,
   MeshStandardMaterial,
-  Quaternion,
-  type SkinnedMesh,
-  Vector3
+  type SkinnedMesh
 } from "three"
 import { create } from "zustand"
 
@@ -172,17 +170,8 @@ export const createInstancedSkinnedMesh = <T extends string>() => {
 
     const instanceId = useRef<number | null>(null)
 
-    const { group, groupPosition, groupRotation, positionMatrix, groupScale } =
-      useMemo(
-        () => ({
-          group: new Group(),
-          groupPosition: new Vector3(),
-          groupRotation: new Quaternion(),
-          groupScale: new Vector3(),
-          positionMatrix: new Matrix4()
-        }),
-        []
-      )
+    const group = useMemo(() => new Group(), [])
+    const lastMatrix = useRef<Matrix4 | null>(null)
 
     // attach instance to the mesh
     useEffect(() => {
@@ -214,6 +203,7 @@ export const createInstancedSkinnedMesh = <T extends string>() => {
         if (instanceId.current === null) return
         instancedMesh.deleteInstance(instanceId.current)
         instanceId.current = null
+        lastMatrix.current = null
       }
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [instancedMesh, geometryName])
@@ -263,24 +253,12 @@ export const createInstancedSkinnedMesh = <T extends string>() => {
     }, [instancedMesh, uniforms])
 
     useFrameCallback(() => {
-      // update instance position
-      if (instanceId.current === null) return
-      if (!instancedMesh) return
-      // apply mesh scale
-      group.getWorldScale(groupScale)
-      // apply mesh rotation
-      group.getWorldQuaternion(groupRotation)
-      positionMatrix.makeRotationFromQuaternion(groupRotation)
-      // apply mesh position
-      group.getWorldPosition(groupPosition)
-      positionMatrix.setPosition(
-        groupPosition.x,
-        groupPosition.y,
-        groupPosition.z
-      )
-      positionMatrix.scale(groupScale)
-      // apply positionMatrix to the instance
-      instancedMesh.setMatrixAt(instanceId.current, positionMatrix)
+      if (instanceId.current === null || !instancedMesh) return
+      group.updateWorldMatrix(true, false)
+      if (lastMatrix.current?.equals(group.matrixWorld)) return
+      instancedMesh.setMatrixAt(instanceId.current, group.matrixWorld)
+      lastMatrix.current ??= new Matrix4()
+      lastMatrix.current.copy(group.matrixWorld)
     })
 
     useEffect(() => {

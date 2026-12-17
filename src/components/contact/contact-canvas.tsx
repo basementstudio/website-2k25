@@ -10,14 +10,6 @@ import { workerErrorFromMessage, workerErrorReport } from "@/lib/worker-error"
 import { ContactScreen } from "./contact-screen"
 import { useContactStore } from "./contact-store"
 
-const debounce = (fn: Function, ms = 300) => {
-  let timeoutId: ReturnType<typeof setTimeout>
-  return function (this: any, ...args: any[]) {
-    clearTimeout(timeoutId)
-    timeoutId = setTimeout(() => fn.apply(this, args), ms)
-  }
-}
-
 type WorkerMessageType =
   | "outro-complete"
   | "intro-complete"
@@ -122,20 +114,11 @@ export const ContactCanvas = () => {
       })
     }
 
-    const debouncedResizeHandler = debounce(() => {
-      if (newWorker) {
-        newWorker.postMessage({
-          type: "window-resize",
-          windowDimensions: {
-            width: window.innerWidth,
-            height: window.innerHeight
-          }
-        })
-      }
-    }, 250)
-
+    let resizeFrame = 0
     const handleResize = () => {
-      if (newWorker) {
+      if (resizeFrame) return
+      resizeFrame = requestAnimationFrame(() => {
+        resizeFrame = 0
         newWorker.postMessage({
           type: "window-resize",
           windowDimensions: {
@@ -143,8 +126,7 @@ export const ContactCanvas = () => {
             height: window.innerHeight
           }
         })
-      }
-      debouncedResizeHandler()
+      })
     }
 
     const handleError = (event: Event) => {
@@ -163,6 +145,7 @@ export const ContactCanvas = () => {
     window.addEventListener("resize", handleResize)
 
     return () => {
+      cancelAnimationFrame(resizeFrame)
       window.removeEventListener("resize", handleResize)
       newWorker.removeEventListener("error", handleError)
       newWorker.terminate()

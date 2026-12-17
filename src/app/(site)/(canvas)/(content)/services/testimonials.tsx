@@ -50,7 +50,7 @@ const TestimonialAvatar = memo(
             width={img.width}
             placeholder="blur"
             quality={90}
-            sizes="(max-width: 1024px) 192px, 288px"
+            sizes="(min-width: 1024px) 96px, 64px"
             src={img.src}
           />
         </div>

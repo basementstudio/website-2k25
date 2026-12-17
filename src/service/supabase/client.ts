@@ -29,8 +29,8 @@ const getClientId = () => {
   return clientId
 }
 
-export const getTopScores = async () => {
-  const response = await fetch("/api/scores")
+export const getTopScores = async (signal?: AbortSignal) => {
+  const response = await fetch("/api/scores", { cache: "no-store", signal })
 
   if (!response.ok) {
     console.error("Error fetching scores:", await response.text())

@@ -15,10 +15,7 @@ import {
 } from "@/components/realtime/transport"
 import { useKTX2GLTF } from "@/hooks/use-ktx2-gltf"
 import { useFrameCallback } from "@/hooks/use-pausable-time"
-import {
-  createGlobalShaderMaterial,
-  useCustomShaderMaterial
-} from "@/shaders/material-global-shader"
+import { createGlobalShaderMaterial } from "@/shaders/material-global-shader"
 import { useMinigameStore } from "@/store/minigame-store"
 
 import { useAssets } from "../assets-provider"
@@ -117,28 +114,31 @@ const GhostBallsImpl = ({ ballRef }: GhostBallsProps) => {
 
   useEffect(() => {
     return () => {
-      useCustomShaderMaterial.getState().removeMaterial(ghostMaterial.id)
       ghostMaterial.dispose()
     }
   }, [ghostMaterial])
 
   useEffect(() => {
+    const targets = targetsRef.current
+    const slots = slotsRef.current
+    const pool = poolRefs.current
+
     const freeGhost = (id: string) => {
-      const target = targetsRef.current.get(id)
+      const target = targets.get(id)
       if (!target) return
-      const group = poolRefs.current[target.slot]
+      const group = pool[target.slot]
       if (group) group.visible = false
-      slotsRef.current[target.slot] = null
-      targetsRef.current.delete(id)
+      slots[target.slot] = null
+      targets.delete(id)
     }
 
     const upsertTarget = (payload: BallPayload) => {
       const now = performance.now()
-      let target = targetsRef.current.get(payload.id)
+      let target = targets.get(payload.id)
       if (!target) {
-        const slot = slotsRef.current.indexOf(null)
+        const slot = slots.indexOf(null)
         if (slot === -1) return
-        slotsRef.current[slot] = payload.id
+        slots[slot] = payload.id
         target = {
           pos: new Vector3(),
           quat: new Quaternion(),
@@ -146,7 +146,7 @@ const GhostBallsImpl = ({ ballRef }: GhostBallsProps) => {
           seeded: false,
           slot
         }
-        targetsRef.current.set(payload.id, target)
+        targets.set(payload.id, target)
       } else if (now - target.lastSeen > STALE_MS) {
         // Sender went quiet (idle ball, tab-out); snap instead of zooming
         // across the court when it comes back
@@ -213,9 +213,9 @@ const GhostBallsImpl = ({ ballRef }: GhostBallsProps) => {
       subscribedRef.current = false
       peerCountRef.current = 1
       wasMovingRef.current = false
-      targetsRef.current.clear()
-      slotsRef.current.fill(null)
-      poolRefs.current.forEach((group) => {
+      targets.clear()
+      slots.fill(null)
+      pool.forEach((group) => {
         if (group) group.visible = false
       })
       supabase.removeChannel(channel)

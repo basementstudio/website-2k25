@@ -1,111 +1,37 @@
 "use client"
 
-import throttle from "lodash.throttle"
 import {
   AnimatePresence,
   m,
-  useMotionValue,
+  type MotionValue,
   useSpring,
-  useTransform,
   type Variants
 } from "motion/react"
 import Image from "next/image"
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { memo, useMemo, useState } from "react"
 
 import { useDeviceDetect } from "@/hooks/use-device-detect"
 import { useMedia } from "@/hooks/use-media"
-import useMousePosition from "@/hooks/use-mouse-pos"
 import { cn } from "@/utils/cn"
 import { formatDate } from "@/utils/format-date"
 
 import type { AwardDisplay } from "./page"
 
-const IMAGE_HEIGHT = 307.73
+const WIDTH = 232
+const HEIGHT = 308
+const SPRING = { stiffness: 1000, damping: 50, mass: 0.05 }
 const GRID_COLS = 6
 const GRID_ROWS = 8
 
-// Optimized hook for mouse position with throttling
-const useThrottledMousePosition = (delay = 16) => {
-  const mouseX = useMotionValue(-1)
-  const mouseY = useMotionValue(-1)
-
-  const { x, y } = useMousePosition()
-
-  // Update positions with throttling
-  const updateMousePosition = useMemo(
-    () =>
-      throttle((newX: number, newY: number) => {
-        mouseX.set(newX)
-        mouseY.set(newY)
-      }, delay),
-    [mouseX, mouseY, delay]
-  )
-
-  useEffect(() => {
-    if (x !== null && y !== null) {
-      updateMousePosition(x, y)
-    }
-  }, [x, y, updateMousePosition])
-
-  return { mouseX, mouseY }
-}
-
 export const Awards = ({ data }: { data: AwardDisplay[] }) => {
   const isDesktop = useMedia("(min-width: 1024px)")
-  const sectionRef = useRef<HTMLDivElement>(null)
-  const [hoveredItemId, setHoveredItemId] = useState<string | null>(null)
-  const [translateY, setTranslateY] = useState(0)
-  const [currentImageId, setCurrentImageId] = useState<string | null>(null)
+  const [currentAward, setCurrentAward] = useState<AwardDisplay | null>(null)
   const [isRevealing, setIsRevealing] = useState(false)
-
-  const handleMouseEnter = useCallback(
-    (id: string) => {
-      if (!isDesktop) return
-      setHoveredItemId(id)
-    },
-    [isDesktop]
-  )
-
-  const handleMouseLeave = useCallback(() => {
-    if (!isDesktop) return
-    setHoveredItemId(null)
-  }, [isDesktop])
-
-  const handleRevealEnter = useCallback(() => {
-    if (!isDesktop) return
-    setIsRevealing(true)
-  }, [isDesktop])
-
-  const handleRevealLeave = useCallback(() => {
-    if (!isDesktop) return
-    setIsRevealing(false)
-    setHoveredItemId(null)
-  }, [isDesktop])
-
-  useEffect(() => {
-    if (hoveredItemId === null || !isDesktop) {
-      return
-    }
-
-    const awardsWithCertificates = data.filter((award) => award.certificate)
-    const hoveredIndex = awardsWithCertificates.findIndex(
-      (award) => award._id === hoveredItemId
-    )
-
-    if (hoveredIndex !== -1) {
-      if (hoveredItemId !== currentImageId) {
-        setCurrentImageId(hoveredItemId)
-      }
-
-      const newTranslateY = -hoveredIndex * IMAGE_HEIGHT
-      if (newTranslateY !== translateY) {
-        setTranslateY(newTranslateY)
-      }
-    }
-  }, [hoveredItemId, data, translateY, currentImageId, isDesktop])
+  const certificateX = useSpring(0, SPRING)
+  const certificateY = useSpring(0, SPRING)
 
   const sortedAwards = useMemo(() => {
-    return data.sort((a, b) => {
+    return [...data].sort((a, b) => {
       const dateA = new Date(a.date)
       const dateB = new Date(b.date)
       const dateComparison = dateB.getTime() - dateA.getTime()
@@ -118,22 +44,34 @@ export const Awards = ({ data }: { data: AwardDisplay[] }) => {
 
   return (
     <>
-      <div className="grid-layout" ref={sectionRef}>
+      <div className="grid-layout">
         <div className="col-span-full flex gap-2 text-f-h3-mobile text-brand-g1 lg:text-f-h3">
           <h2>Awards</h2>
           <p>x{data.length}</p>
         </div>
         <div className="col-span-full">
           <ul
-            onMouseEnter={handleRevealEnter}
-            onMouseLeave={handleRevealLeave}
+            onMouseEnter={(event) => {
+              if (!isDesktop) return
+              certificateX.jump(event.clientX - WIDTH / 2)
+              certificateY.jump(event.clientY - HEIGHT / 2)
+            }}
+            onMouseMove={(event) => {
+              if (!isDesktop) return
+              certificateX.set(event.clientX - WIDTH / 2)
+              certificateY.set(event.clientY - HEIGHT / 2)
+            }}
+            onMouseLeave={() => setIsRevealing(false)}
             className="col-span-full text-brand-w1"
           >
             {sortedAwards.map((award) => (
               <li
                 key={award._id}
-                onMouseEnter={() => handleMouseEnter(award._id)}
-                onMouseLeave={handleMouseLeave}
+                onMouseEnter={() => {
+                  if (!isDesktop) return
+                  setCurrentAward(award)
+                  setIsRevealing(Boolean(award.certificate))
+                }}
                 className="group relative grid grid-cols-12 gap-2 [&:first-child>.item]:after:absolute [&:first-child>.item]:after:-top-px [&:first-child>.item]:after:left-0 [&:first-child>.item]:after:w-full [&:first-child>.item]:after:border-t [&:first-child>.item]:after:border-brand-w1/20"
               >
                 <div className="item relative col-span-12 grid grid-cols-12 items-center gap-2 border-b border-brand-w1/20 py-0 pb-1 pt-0.75 lg:py-1.5">
@@ -161,11 +99,14 @@ export const Awards = ({ data }: { data: AwardDisplay[] }) => {
           </ul>
         </div>
       </div>
-      <HoverCertificate
-        sortedAwards={data}
-        currentImageId={currentImageId ?? ""}
-        isRevealing={isRevealing}
-      />
+      {isDesktop && currentAward?.certificate && (
+        <HoverCertificate
+          award={currentAward}
+          isRevealing={isRevealing}
+          certificateX={certificateX}
+          certificateY={certificateY}
+        />
+      )}
     </>
   )
 }
@@ -173,33 +114,16 @@ export const Awards = ({ data }: { data: AwardDisplay[] }) => {
 const HoverCertificate = memo(
   ({
     isRevealing,
-    sortedAwards,
-    currentImageId
+    award,
+    certificateX,
+    certificateY
   }: {
     isRevealing: boolean
-    sortedAwards: AwardDisplay[]
-    currentImageId: string
+    award: AwardDisplay
+    certificateX: MotionValue<number>
+    certificateY: MotionValue<number>
   }) => {
     const { isSafari } = useDeviceDetect()
-    const { mouseX, mouseY } = useThrottledMousePosition()
-
-    // Use the throttled version for better performance
-    // Transform position values directly
-    const rawCertificateX = useTransform(mouseX, (x) => x - 232 / 2)
-    const rawCertificateY = useTransform(mouseY, (y) => y - 308 / 2)
-
-    // Add spring effect for natural movement
-    const certificateX = useSpring(rawCertificateX, {
-      stiffness: 1000,
-      damping: 50,
-      mass: 0.05
-    })
-
-    const certificateY = useSpring(rawCertificateY, {
-      stiffness: 1000,
-      damping: 50,
-      mass: 0.05
-    })
 
     const certificateDimensions = { width: 232, height: 307.73 }
 
@@ -257,26 +181,7 @@ const HoverCertificate = memo(
       []
     )
 
-    const renderCurrentCertificateImage = useMemo(() => {
-      const image = sortedAwards.find((award) => award._id === currentImageId)
-      if (!image || mouseX.get() < 0 || mouseY.get() < 0) return null
-
-      return (
-        <div key={image._id} className="h-full w-full">
-          <Image
-            src={image.certificate?.url || ""}
-            alt={image.certificate?.alt ?? ""}
-            fill
-            className={cn("max-h-[307.73px] w-full object-cover", {
-              hidden: image._id !== currentImageId
-            })}
-            data-numeric-id={image._id}
-            priority={true}
-          />
-        </div>
-      )
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [currentImageId, sortedAwards])
+    if (!award.certificate) return null
 
     return (
       <m.div
@@ -286,8 +191,8 @@ const HoverCertificate = memo(
           left: 0,
           zIndex: 100,
           display: "flex",
-          width: 232,
-          height: 308,
+          width: WIDTH,
+          height: HEIGHT,
           overflow: "hidden",
           pointerEvents: "none",
           x: certificateX,
@@ -306,7 +211,7 @@ const HoverCertificate = memo(
           >
             <defs>
               <clipPath id="grid-mask">
-                <AnimatePresence mode="wait" initial={false}>
+                <AnimatePresence mode="wait">
                   {isRevealing ? (
                     <>
                       {gridCells.map((cell) => (
@@ -370,7 +275,16 @@ const HoverCertificate = memo(
                 }
           }
         >
-          {renderCurrentCertificateImage}
+          <Image
+            key={award._id}
+            src={award.certificate.url}
+            alt={award.certificate.alt ?? ""}
+            fill
+            sizes={`${WIDTH}px`}
+            className="max-h-[307.73px] w-full object-cover"
+            data-numeric-id={award._id}
+            loading="eager"
+          />
         </div>
       </m.div>
     )

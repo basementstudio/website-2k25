@@ -20,25 +20,16 @@ export const useFrameCallback = (
   priority?: number
 ) => {
   const time = useRef(0)
-  const delta = useRef(0)
-  const lastTime = useRef(0)
 
   useFrame((state, rawDelta) => {
-    if (state.gl.getContext().isContextLost()) return
-
-    const elapsed = state.clock.getElapsedTime()
-    const { isContactOpen } = useContactStore.getState()
-
-    if (isContactOpen) {
-      delta.current = 0
-      lastTime.current = elapsed
+    if (
+      useContactStore.getState().isContactOpen ||
+      state.gl.getContext().isContextLost()
+    )
       return
-    }
 
-    time.current += elapsed - lastTime.current
-    lastTime.current = elapsed
-    delta.current = Math.min(rawDelta, MAX_DELTA)
-
-    callback(state, delta.current, time.current)
+    const delta = Math.min(rawDelta, MAX_DELTA)
+    time.current += delta
+    callback(state, delta, time.current)
   }, priority)
 }

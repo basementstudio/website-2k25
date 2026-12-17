@@ -2,8 +2,6 @@ import { useThree } from "@react-three/fiber"
 import { useEffect, useMemo } from "react"
 import { CanvasTexture, SRGBColorSpace } from "three"
 
-import { useNavigationStore } from "@/components/navigation-handler/navigation-store"
-
 import {
   AMBER,
   AMBER_GHOST,
@@ -55,9 +53,6 @@ const SPEC: MatrixSpec = { cell: CELL, pad: PAD }
 const HEADER = "HIGH-SCORES"
 
 export const LedLeaderboard = () => {
-  const isBasketball = useNavigationStore(
-    (state) => state.currentScene?.name === "basketball"
-  )
   const invalidate = useThree((state) => state.invalidate)
   const highScores = useLeaderboardScores()
 
@@ -135,8 +130,6 @@ export const LedLeaderboard = () => {
   }, [ctx, texture, highScores, invalidate])
 
   useEffect(() => () => texture.dispose(), [texture])
-
-  if (!isBasketball) return null
 
   return (
     <mesh position={PANEL_POSITION}>

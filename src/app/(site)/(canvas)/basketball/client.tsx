@@ -1,13 +1,19 @@
 "use client"
 
 import { ArcadeNameInput } from "@/components/basketball/arcade-name-input"
-import { Scoreboard } from "@/components/basketball/scoreboard"
+import {
+  Scoreboard,
+  useSyncLeaderboard
+} from "@/components/basketball/scoreboard"
 import { useHandleNavigation } from "@/hooks/use-handle-navigation"
 import { useMedia } from "@/hooks/use-media"
 import { useMinigameStore } from "@/store/minigame-store"
 
 const Basketball = () => {
-  const { playerName, hasPlayed, isGameActive } = useMinigameStore()
+  useSyncLeaderboard()
+  const playerName = useMinigameStore((state) => state.playerName)
+  const hasPlayed = useMinigameStore((state) => state.hasPlayed)
+  const isGameActive = useMinigameStore((state) => state.isGameActive)
 
   const { handleNavigation } = useHandleNavigation()
   const isMobile = useMedia("(max-width: 1024px)")

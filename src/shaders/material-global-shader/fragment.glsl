@@ -16,7 +16,6 @@ uniform mat3 mapMatrix;
 uniform vec2 mapRepeat;
 
 // Other
-uniform float uTime;
 
 // Lightmap
 uniform sampler2D lightMap;

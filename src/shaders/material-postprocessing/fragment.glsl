@@ -3,7 +3,6 @@ precision highp float;
 const vec3 LUMINANCE_FACTORS = vec3(0.2126, 0.7152, 0.0722);
 
 uniform sampler2D uMainTexture;
-uniform sampler2D uDepthTexture;
 uniform vec2 resolution;
 uniform float uTolerance;
 
@@ -34,7 +33,8 @@ uniform bool uDebugEllipse;
 // 404
 uniform float u404Transition;
 
-uniform float uTime;
+uniform float uActiveBloom;
+uniform float uBloomStrength;
 
 const float DENSITY = 0.9;
 const float OPACITY_SCANLINE = 0.24;
@@ -222,14 +222,13 @@ void main() {
     }
   }
 
-  vec2 bloomCell = floor(vUv * halfResolution);
-  vec3 bloomColor = texture2D(
-    uBloomTexture,
-    (bloomCell + 0.5) / uBloomResolution
-  ).rgb;
-
-  // Add bloom to result with strength control
-  color += bloomColor;
+  if (uActiveBloom > 0.5 && uBloomStrength > 0.001) {
+    vec2 bloomCell = floor(vUv * halfResolution);
+    color += texture2D(
+      uBloomTexture,
+      (bloomCell + 0.5) / uBloomResolution
+    ).rgb;
+  }
   color = clamp(color, 0.0, 1.0);
 
   // The vignette application remains exactly the same

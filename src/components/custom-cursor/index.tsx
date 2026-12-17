@@ -13,7 +13,6 @@ import {
   memo,
   useCallback,
   useEffect,
-  useMemo,
   useReducer,
   useRef,
   useState
@@ -29,12 +28,10 @@ import {
 } from "@/components/realtime/realtime-store"
 import { useMouseStore } from "@/hooks/use-mouse"
 import { cn } from "@/utils/cn"
-import { debounce } from "@/utils/debounce"
 
 import { cursorLabelAnimation } from "./label-animation"
 
 const OFFSET = 16
-const DEBOUNCE_WAIT = 5
 const MESSAGE_TTL_MS = 6000
 // Progressive onboarding: hint on the first two opens, then a bare input
 const OPEN_PLACEHOLDERS = [
@@ -84,16 +81,10 @@ export const UpdateCanvasCursor = () => {
 }
 
 const Marquee = ({ text }: { text: string }) => {
-  const [key, setKey] = useState(0)
-
-  useEffect(() => {
-    setKey((prev) => prev + 1)
-  }, [text])
-
   return (
     <span className="marquee-container relative max-w-[8.75rem] overflow-hidden whitespace-nowrap bg-black text-white">
       <span
-        key={key}
+        key={text}
         className="inline-flex w-max whitespace-nowrap"
         style={{
           animation: "marquee-translate 7s linear infinite"
@@ -114,13 +105,13 @@ const remoteCursorTarget = (cursor: RemoteCursor) => ({
   y: cursor.yd - window.scrollY
 })
 
-const RemoteCursorItem = ({
+const RemoteCursorItem = memo(function RemoteCursorItem({
   cursor,
   syncTick
 }: {
   cursor: RemoteCursor
   syncTick: number
-}) => {
+}) {
   const x = useSpring(0, CURSOR_SPRING)
   const y = useSpring(0, CURSOR_SPRING)
   const hasPositioned = useRef(false)
@@ -188,13 +179,17 @@ const RemoteCursorItem = ({
       </div>
     </m.div>
   )
-}
+})
 
-const RemoteCursors = () => {
+const RemoteCursors = memo(function RemoteCursors() {
   const cursors = useRealtimeStore((state) => state.cursors)
   const [syncTick, forceSync] = useReducer((tick: number) => tick + 1, 0)
 
+  const items = Object.values(cursors)
+  const hasCursors = items.length > 0
+
   useEffect(() => {
+    if (!hasCursors) return
     let raf = 0
     const handleSync = () => {
       if (raf) return
@@ -212,10 +207,9 @@ const RemoteCursors = () => {
       window.removeEventListener("scroll", handleSync)
       window.removeEventListener("resize", handleSync)
     }
-  }, [])
+  }, [hasCursors])
 
-  const items = Object.values(cursors)
-  if (items.length === 0) return null
+  if (!hasCursors) return null
 
   return (
     <>
@@ -224,7 +218,7 @@ const RemoteCursors = () => {
       ))}
     </>
   )
-}
+})
 
 // The whole cursor system in one component, with ONE label slot trailing the
 // pointer. Slot priority: open chat input > inspectable hover text > your own
@@ -252,7 +246,7 @@ export const CustomCursor = memo(() => {
   const springY = useSpring(y, CURSOR_SPRING)
 
   const slotRef = useRef<HTMLDivElement>(null)
-  const [dimensions, setDimensions] = useState({ width: 0, height: 0 })
+  const dimensions = useRef({ width: 0, height: 0 })
 
   // Measure whatever the slot currently shows so the edge-flip logic keeps
   // the label/input inside the viewport
@@ -261,10 +255,10 @@ export const CustomCursor = memo(() => {
 
     const observer = new ResizeObserver(() => {
       if (slotRef.current) {
-        setDimensions({
+        dimensions.current = {
           width: slotRef.current.offsetWidth,
           height: slotRef.current.offsetHeight
-        })
+        }
       }
     })
 
@@ -274,7 +268,7 @@ export const CustomCursor = memo(() => {
 
   const updateMousePosition = useCallback(
     (e: MouseEvent) => {
-      const { width, height } = dimensions
+      const { width, height } = dimensions.current
 
       const desiredX = e.clientX + OFFSET
       const desiredY = e.clientY + OFFSET
@@ -299,21 +293,26 @@ export const CustomCursor = memo(() => {
       x.set(xPos)
       y.set(yPos)
     },
-    [dimensions, x, y]
-  )
-
-  const debouncedUpdateMousePosition = useMemo(
-    () => debounce(updateMousePosition, DEBOUNCE_WAIT),
-    [updateMousePosition]
+    [x, y]
   )
 
   useEffect(() => {
-    window.addEventListener("mousemove", debouncedUpdateMousePosition, {
-      passive: true
-    })
-    return () =>
-      window.removeEventListener("mousemove", debouncedUpdateMousePosition)
-  }, [debouncedUpdateMousePosition])
+    let raf = 0
+    let latest: MouseEvent
+    const onMove = (event: MouseEvent) => {
+      latest = event
+      if (raf) return
+      raf = requestAnimationFrame(() => {
+        raf = 0
+        updateMousePosition(latest)
+      })
+    }
+    window.addEventListener("mousemove", onMove, { passive: true })
+    return () => {
+      cancelAnimationFrame(raf)
+      window.removeEventListener("mousemove", onMove)
+    }
+  }, [updateMousePosition])
 
   useEffect(() => {
     if (!REALTIME_ENABLED) return

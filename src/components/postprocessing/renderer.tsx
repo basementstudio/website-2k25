@@ -1,7 +1,6 @@
 import { createPortal, useThree } from "@react-three/fiber"
 import { memo, useEffect, useMemo, useRef } from "react"
 import {
-  DepthTexture,
   HalfFloatType,
   LinearSRGBColorSpace,
   NearestFilter,
@@ -60,17 +59,14 @@ export const Renderer = memo(RendererInner)
 
 function RendererInner({ sceneChildren }: RendererProps) {
   const mainTarget = useMemo(() => {
-    const dt = new DepthTexture(window.innerWidth, window.innerHeight)
-    const rt = new WebGLRenderTarget(window.innerWidth, window.innerHeight, {
+    return new WebGLRenderTarget(window.innerWidth, window.innerHeight, {
       type: HalfFloatType,
       format: RGBAFormat,
       colorSpace: LinearSRGBColorSpace,
       minFilter: NearestFilter,
       magFilter: NearestFilter,
-      depthBuffer: true,
-      depthTexture: dt
+      depthBuffer: true
     })
-    return rt
   }, [])
 
   const bloomTarget = useMemo(() => {
@@ -101,6 +97,16 @@ function RendererInner({ sceneChildren }: RendererProps) {
   const bloomMaterial = useMemo(
     () => createBloomMaterial(postProcessingMaterial.uniforms),
     [postProcessingMaterial]
+  )
+
+  useEffect(
+    () => () => {
+      mainTarget.dispose()
+      bloomTarget.dispose()
+      postProcessingMaterial.dispose()
+      bloomMaterial.dispose()
+    },
+    [mainTarget, bloomTarget, postProcessingMaterial, bloomMaterial]
   )
 
   const screenWidth = useThree((state) => state.size.width)
@@ -150,9 +156,14 @@ function RendererInner({ sceneChildren }: RendererProps) {
 
     // bloom — skipped where the post shader won't read it (uActiveBloom is 0
     // on mobile), which drops one of the three per-frame passes
-    if (postProcessingMaterial.uniforms.uActiveBloom.value > 0) {
+    const { uActiveBloom, uBloomStrength, uBloomTexture } =
+      postProcessingMaterial.uniforms
+    if (uActiveBloom.value > 0 && uBloomStrength.value > 0.001) {
+      uBloomTexture.value = bloomTarget.texture
       gl.setRenderTarget(bloomTarget)
       gl.render(bloomScene, bloomCameraRef.current)
+    } else {
+      uBloomTexture.value = null
     }
 
     // post processing
@@ -173,8 +184,6 @@ function RendererInner({ sceneChildren }: RendererProps) {
         <PostProcessing
           material={postProcessingMaterial}
           mainTexture={mainTarget.texture}
-          depthTexture={mainTarget.depthTexture!}
-          bloomTexture={bloomTarget.texture}
           bloomResolution={bloomResolution}
           cameraRef={postProcessingCameraRef}
         />,

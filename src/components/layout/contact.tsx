@@ -9,11 +9,11 @@ export const Contact = () => (
         Contact
       </h2>
 
-      <p className="relative col-span-8 row-start-2 text-f-h1-mobile text-brand-w2 lg:text-f-h1">
+      <p className="relative col-span-full row-start-2 text-f-h1-mobile text-brand-w2 lg:col-span-8 lg:text-f-h1">
         Let&apos;s make an impact together.
       </p>
 
-      <div className="relative col-span-5 row-start-3 flex items-center text-[2rem] text-f-h1-mobile text-brand-w1 lg:text-f-h1">
+      <div className="relative col-span-full row-start-3 flex items-center text-f-h1-mobile text-brand-w1 max-lg:!text-[min(2.1875rem,calc((100vw_-_2rem)/11))] lg:col-span-5 lg:text-f-h1">
         <Link href="mailto:hello@basement.studio" target="_blank">
           <span className="actionable">hello@basement.studio</span>
         </Link>

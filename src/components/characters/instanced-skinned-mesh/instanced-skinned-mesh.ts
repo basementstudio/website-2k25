@@ -682,6 +682,8 @@ export class InstancedBatchedSkinnedMesh extends THREE.BatchedMesh {
   /** Tick animations */
   public update(delta: number): void {
     if (!this.useAnimations) return
+    const keyframes = this.batchingKeyframeTexture.image.data
+    let changed = false
     for (let i = 0; i < this.instanceData.length; i++) {
       const instance = this.instanceData[i]
       if (!instance.active) continue
@@ -709,9 +711,12 @@ export class InstancedBatchedSkinnedMesh extends THREE.BatchedMesh {
       const frame = Math.floor(instance.time * this.fps) % steps
 
       // Sample the animation data
-      this.batchingKeyframeTexture.image.data[i] =
-        offset + frame * skeleton.bones.length
+      const keyframe = offset + frame * skeleton.bones.length
+      if (keyframes[i] !== keyframe) {
+        keyframes[i] = keyframe
+        changed = true
+      }
     }
-    this.batchingKeyframeTexture.needsUpdate = true
+    if (changed) this.batchingKeyframeTexture.needsUpdate = true
   }
 }

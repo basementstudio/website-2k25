@@ -68,19 +68,6 @@ export const Car = forwardRef<Group, CarProps>(
     const sensorRef = useRef<SensorInterface | null>(null)
     const [startedSensor, setStartedSensor] = useState(false)
 
-    // Cleanup sensor on unmount
-    useEffect(() => {
-      return () => {
-        if (sensorRef.current) {
-          // Reset sensor state
-          sensorRef.current.active = false
-          startedRef.current = false
-          setStartedSensor(false)
-        }
-      }
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [])
-
     useEffect(() => {
       const handleRestart = () => {
         if (sensorRef.current) {
