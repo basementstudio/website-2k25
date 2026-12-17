@@ -37,8 +37,6 @@ import { extractMeshes } from "./extract-meshes"
 import { useFrameLoop } from "./use-frame-loop"
 import { useLoader } from "./use-loader"
 
-const legacySkyNodes = ["TX_Sky001", "TX_Sky002", "cloudy_01", "cloudy_02"]
-
 export const Map = memo(() => {
   const { inspectables, videos, matcaps, glassMaterials, doubleSideElements } =
     useAssets()
@@ -89,11 +87,6 @@ export const Map = memo(() => {
         child: Object3D,
         overrides?: { FOG?: boolean; GODRAY?: boolean; OUTDOOR?: boolean }
       ) => {
-        if (legacySkyNodes.includes(child.name)) {
-          child.visible = false
-          return
-        }
-
         if (child.name === "SM_TvScreen_4" && "isMesh" in child) {
           const meshChild = child as Mesh
           const texture = cctvConfig.renderTarget.read.texture

@@ -14,10 +14,10 @@ export type AssetsBase = Omit<
 
 export const ASSETS_BASE: AssetsBase = {
   // --- Map models ---
-  office: "/3d/models/office-077b4007.glb",
-  officeItems: "/3d/models/officeItems-d6e81382.glb",
+  office: "/3d/models/office-c7da4e83.glb",
+  officeItems: "/3d/models/officeItems-9fd9c82a.glb",
   officeWireframe: "/3d/models/officeWireframe-d770f1ee.glb",
-  outdoor: "/3d/models/outdoor-7e5bd72e.glb",
+  outdoor: "/3d/models/outdoor-b620f1de.glb",
   outdoorCars: "/3d/models/outdoorCars-d9030620.glb",
   godrays: "/3d/models/godrays-f4cbda2b.glb",
   routingElements: "/3d/models/routingElements-dbc4fd71.glb",
@@ -28,9 +28,9 @@ export const ASSETS_BASE: AssetsBase = {
   // --- Map textures ---
   mapTextures: {
     rain: "/3d/textures/mapTextures-rain-d1b1ba0b.jpg",
-    cityDay: "/3d/textures/mapTextures-cityDay-e9e54551.png",
-    cityNight: "/3d/textures/mapTextures-cityNight-c8f18e8b.png",
-    moon: "/3d/textures/mapTextures-moon-dfc2b94b.png"
+    cityDay: "/3d/textures/mapTextures-cityDay-0b621359.webp",
+    cityNight: "/3d/textures/mapTextures-cityNight-76a314e1.webp",
+    moon: "/3d/textures/mapTextures-moon-6d3de22f.webp"
   },
 
   // --- Special events ---
@@ -327,7 +327,6 @@ export const ASSETS_BASE: AssetsBase = {
     "SM_04_8",
     "TX_board3",
     "SM_BasketballGlass",
-    "cloudy_01",
     "SM_NextjsBelt",
     "SM_NextJSText"
   ],
