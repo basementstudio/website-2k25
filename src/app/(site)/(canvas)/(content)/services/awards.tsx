@@ -69,7 +69,7 @@ export const Awards = ({ data }: { data: AwardDisplay[] }) => {
                 key={award._id}
                 onMouseEnter={() => {
                   if (!isDesktop) return
-                  setCurrentAward(award)
+                  if (award.certificate) setCurrentAward(award)
                   setIsRevealing(Boolean(award.certificate))
                 }}
                 className="group relative grid grid-cols-12 gap-2 [&:first-child>.item]:after:absolute [&:first-child>.item]:after:-top-px [&:first-child>.item]:after:left-0 [&:first-child>.item]:after:w-full [&:first-child>.item]:after:border-t [&:first-child>.item]:after:border-brand-w1/20"
