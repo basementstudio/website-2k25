@@ -10,10 +10,6 @@ const nextConfig: NextConfig = {
     default: sanity
   },
   experimental: {
-    // Next 16.4 defaults this on: `dynamic(..., { ssr: false })` then calls
-    // `use(ReactDOM.browser())`. R3F renders <Canvas> children with its own
-    // react-reconciler (React 19.0), which rejects that usable (React #438),
-    // so any ssr:false dynamic inside the Canvas crashes the whole 3D scene.
     reactBrowserBailout: false
   },
   turbopack: {
