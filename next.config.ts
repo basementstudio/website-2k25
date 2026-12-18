@@ -9,6 +9,9 @@ const nextConfig: NextConfig = {
   cacheLife: {
     default: sanity
   },
+  experimental: {
+    reactBrowserBailout: false
+  },
   turbopack: {
     rules: {
       "*.{glsl,vert,frag,vs,fs}": {
