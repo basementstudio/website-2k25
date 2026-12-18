@@ -7,7 +7,8 @@ const WEBGL_CONTEXT_FAILURE = /webgl context/i
 
 // R3F 9 awaits configure() in a layout effect, so a failed WebGL context rejects
 // a floating promise instead of throwing into React — the <ErrorBoundary> around
-// the canvas never sees it. Sentry WEBSITE-2K25-39.
+// the canvas never sees it. Sentry WEBSITE-2K25-39. Renderer creation is guarded
+// in lib/create-renderer.ts; the rejection listener below is the backstop.
 export const useCanvasAvailability = () => {
   const canvasUnavailable = useAppLoadingStore(
     (state) => state.canvasUnavailable
