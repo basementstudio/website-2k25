@@ -3,6 +3,8 @@ import { useThree } from "@react-three/fiber"
 import type { GLTF } from "three/examples/jsm/Addons.js"
 import type { KTX2Loader } from "three/examples/jsm/loaders/KTX2Loader.js"
 
+import { DRACO_DECODER_PATH } from "@/lib/3d-config/decoder-paths"
+
 import { getKTX2Loader } from "./use-ktx2-loader"
 
 type KTX2Capable = { setKTX2Loader: (loader: KTX2Loader) => unknown }
@@ -20,7 +22,7 @@ export function useKTX2GLTF<T extends GLTF>(
 ): T[]
 export function useKTX2GLTF<T extends GLTF>(
   path: string | string[],
-  draco?: string,
+  draco = DRACO_DECODER_PATH,
   useCaching = true
 ): T | T[] {
   const { gl } = useThree()
