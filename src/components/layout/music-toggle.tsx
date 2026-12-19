@@ -1,90 +1,36 @@
-import { animate } from "motion"
+import { useInView } from "motion/react"
 import { useEffect, useRef } from "react"
 
 import { useSiteAudio } from "@/hooks/use-site-audio"
 import { cn } from "@/utils/cn"
 
 const MusicToggle = () => {
-  const svgRef = useRef<SVGSVGElement>(null)
-  const animationsRef = useRef<Array<{ cancel: () => void }>>([])
+  const barsRef = useRef<HTMLSpanElement>(null)
+  const isVisible = useInView(barsRef)
   const { music, handleMute } = useSiteAudio()
 
   useEffect(() => {
-    return () => {
-      if (animationsRef.current.length > 0) {
-        animationsRef.current.forEach((animation) => {
-          if (animation && typeof animation.cancel === "function") {
-            animation.cancel()
-          }
-        })
-        animationsRef.current = []
-      }
-    }
-  }, [])
+    if (!music || !isVisible || !barsRef.current) return
 
-  useEffect(() => {
-    if (!svgRef.current) return
-
-    if (animationsRef.current.length > 0) {
-      animationsRef.current.forEach((animation) => {
-        if (animation && typeof animation.cancel === "function") {
-          animation.cancel()
+    // Scale each 2px bar to 8–12px on the compositor. Animating SVG height
+    // and y forced layout every frame, even with the office offscreen.
+    const bars = barsRef.current.querySelectorAll("span")
+    const animations = Array.from(bars, (bar) => {
+      const maxHeight = Math.floor(Math.random() * 5) + 8
+      return bar.animate(
+        { transform: ["scaleY(1)", `scaleY(${maxHeight / 2})`] },
+        {
+          duration: 800,
+          delay: Math.random() * 500,
+          direction: "alternate",
+          easing: "ease-in-out",
+          iterations: Infinity
         }
-      })
-      animationsRef.current = []
-    }
+      )
+    })
 
-    const bars = Array.from(svgRef.current.querySelectorAll("rect"))
-
-    if (music) {
-      bars.forEach((bar) => {
-        const maxHeight = Math.floor(Math.random() * 5) + 8
-
-        const middleY = 7.5 - 1
-        const expandedY = 7.5 - maxHeight / 2
-        const randomDelay = Math.random() * 0.5
-
-        const heightAnimation = animate(
-          // @ts-ignore
-          bar.getAttribute("height"),
-          [2, maxHeight],
-          {
-            duration: 0.8,
-            delay: randomDelay,
-            repeat: Infinity,
-            repeatType: "reverse",
-            onUpdate: (latest) => {
-              bar.setAttribute("height", latest)
-            }
-          }
-        )
-
-        const yAnimation = animate(
-          // @ts-ignore
-          bar.getAttribute("y"),
-          [middleY, expandedY],
-          {
-            duration: 0.8,
-            delay: randomDelay,
-            repeat: Infinity,
-            repeatType: "reverse",
-            // @ts-ignore
-            onUpdate: (latest) => {
-              bar.setAttribute("y", latest)
-            }
-          }
-        )
-
-        animationsRef.current.push(heightAnimation)
-        animationsRef.current.push(yAnimation)
-      })
-    } else {
-      bars.forEach((bar) => {
-        bar.setAttribute("height", "2")
-        bar.setAttribute("y", String(7.5 - 1))
-      })
-    }
-  }, [music])
+    return () => animations.forEach((animation) => animation.cancel())
+  }, [music, isVisible])
 
   return (
     <button
@@ -93,26 +39,16 @@ const MusicToggle = () => {
       aria-label={music ? "Turn music off" : "Turn music on"}
     >
       <span
+        ref={barsRef}
+        aria-hidden="true"
         className={cn(
-          "inline-block w-6 text-left",
+          "flex h-[15px] w-6 items-center justify-center gap-[3px]",
           music ? "text-brand-w1" : "text-brand-g1"
         )}
       >
-        <svg
-          ref={svgRef}
-          width="22"
-          height="15"
-          viewBox="0 0 22 15"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-          className="w-full"
-        >
-          <rect x="0" y="6.5" width="2" height="2" fill="currentColor" />
-          <rect x="5" y="6.5" width="2" height="2" fill="currentColor" />
-          <rect x="10" y="6.5" width="2" height="2" fill="currentColor" />
-          <rect x="15" y="6.5" width="2" height="2" fill="currentColor" />
-          <rect x="20" y="6.5" width="2" height="2" fill="currentColor" />
-        </svg>
+        {[0, 1, 2, 3, 4].map((index) => (
+          <span key={index} className="size-[2px] bg-current" />
+        ))}
       </span>
     </button>
   )

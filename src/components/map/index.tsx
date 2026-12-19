@@ -24,11 +24,14 @@ import { useNavigationStore } from "@/components/navigation-handler/navigation-s
 import { OutdoorCars } from "@/components/outdoor-cars"
 import { cctvConfig } from "@/components/postprocessing/renderer"
 import { RoutingElement } from "@/components/routing-element/routing-element"
+import {
+  createSceneVideoTexture,
+  trackSceneVideo
+} from "@/components/scene/scene-videos"
 import { Sky } from "@/components/sky"
 import { SpeakerHover } from "@/components/speaker-hover"
 import { Weather } from "@/components/weather"
 import { useMesh } from "@/hooks/use-mesh"
-import { createVideoTextureWithResume } from "@/hooks/use-video-resume"
 import { markCanvasBootStage } from "@/lib/canvas-boot"
 import { createGlobalShaderMaterial } from "@/shaders/material-global-shader"
 import { createNotFoundMaterial } from "@/shaders/material-not-found"
@@ -127,19 +130,7 @@ export const Map = memo(() => {
             : THREE.FrontSide
 
           if (withVideo) {
-            const videoTexture = createVideoTextureWithResume(withVideo.url)
-
-            // Clean up old video texture if it exists
-            if (
-              currentMaterial.map &&
-              "video" in (currentMaterial.map as any)
-            ) {
-              const oldTexture = currentMaterial.map as THREE.VideoTexture
-              if (oldTexture.userData && oldTexture.userData.cleanup) {
-                oldTexture.userData.cleanup()
-              }
-              oldTexture.dispose()
-            }
+            const videoTexture = createSceneVideoTexture(withVideo.url)
 
             currentMaterial.map = videoTexture
             currentMaterial.map.flipY = false
@@ -180,6 +171,13 @@ export const Map = memo(() => {
           }
 
           meshChild.material = newMaterials
+
+          if (
+            !Array.isArray(newMaterials) &&
+            currentMaterial.map instanceof THREE.VideoTexture
+          ) {
+            newMaterials.onBeforeRender = trackSceneVideo
+          }
 
           if (
             meshChild.name === "SM_Glass_Dust" &&
