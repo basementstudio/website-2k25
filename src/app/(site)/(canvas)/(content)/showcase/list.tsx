@@ -40,7 +40,7 @@ const AccordionListItem = memo(
           tabIndex={disabled ? -1 : undefined}
         >
           {!disabled && (
-            <div className="diagonal-lines group-hover:with-diagonal-lines pointer-events-none !absolute -bottom-px -top-px left-0 right-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+            <div className="diagonal-lines group-hover:with-diagonal-lines group-hover:animate-diagonal-lines pointer-events-none !absolute -bottom-px -top-px left-0 right-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
           )}
           <div
             className={cn(

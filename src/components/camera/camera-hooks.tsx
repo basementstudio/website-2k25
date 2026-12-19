@@ -109,7 +109,6 @@ export const useBoundaries = (cameraConfig: ICameraConfig | undefined) => {
   const boundariesRef = useRef({
     maxOffset: 0,
     targetPosition: { x: 0, z: 0 },
-    rightVector: { x: 0, z: 0 },
     planePosition: { x: 0, z: 0 },
     offset: 0,
     pos: { x: 0, z: 0 }
@@ -120,13 +119,18 @@ export const useBoundaries = (cameraConfig: ICameraConfig | undefined) => {
     return calculatePlanePosition(cameraConfig)
   }, [cameraConfig])
 
+  const rightVector = useMemo(
+    () => cameraConfig && calculateMovementVectors(basePosition, cameraConfig),
+    [basePosition, cameraConfig]
+  )
+
   const np = useMemo(() => {
     const b = boundariesRef.current
     if (!basePosition) return null
     return calculateNewPosition(b.planePosition, b.targetPosition)
   }, [basePosition])
 
-  return { boundariesRef, basePosition, np }
+  return { boundariesRef, basePosition, rightVector, np }
 }
 
 export const useCameraMovement = (
@@ -176,6 +180,22 @@ export const useCameraMovement = (
 
   const initialY = cameraConfig?.position?.[1] ?? 0
   const targetY = cameraConfig?.targetScrollY ?? -initialY
+  const scrollProgress = useRef(0)
+
+  useEffect(() => {
+    if (!isDesktop) return
+
+    const updateProgress = () => {
+      scrollProgress.current = Math.min(1, window.scrollY / window.innerHeight)
+    }
+    updateProgress()
+    window.addEventListener("scroll", updateProgress, { passive: true })
+    window.addEventListener("resize", updateProgress)
+    return () => {
+      window.removeEventListener("scroll", updateProgress)
+      window.removeEventListener("resize", updateProgress)
+    }
+  }, [isDesktop])
 
   const newDelta = useMemo(() => new THREE.Vector3(), [])
   const newLookAtDelta = useMemo(() => new THREE.Vector3(), [])
@@ -229,19 +249,18 @@ export const useCameraMovement = (
   ])
 
   useFrameCallback(({ pointer }, dt) => {
-    const { boundariesRef, basePosition, np } = boundaries
+    const { boundariesRef, basePosition, rightVector, np } = boundaries
     const b = boundariesRef.current
     const plane = planeRef.current
     const boundary = planeBoundaryRef.current
 
-    if (!plane || !boundary || !basePosition || !np || !cameraConfig) return
+    if (!plane || !boundary || !rightVector || !np || !cameraConfig) return
 
     b.maxOffset = (boundary.scale.x - plane.scale.x) / 2
-    b.rightVector = calculateMovementVectors(basePosition, cameraConfig)
     b.offset = pointer.x * b.maxOffset * offsetMultiplier
 
-    b.pos.x = b.rightVector.x * b.offset
-    b.pos.z = b.rightVector.z * b.offset
+    b.pos.x = rightVector.x * b.offset
+    b.pos.z = rightVector.z * b.offset
     b.targetPosition.x = basePosition[0] + b.pos.x
     b.targetPosition.z = basePosition[2] + b.pos.z
     b.planePosition.x = plane.position.x
@@ -268,10 +287,9 @@ export const useCameraMovement = (
     }
 
     if (!disableCameraTransition && isDesktop) {
-      targetPosition.y +=
-        (targetY - initialY) * Math.min(1, window.scrollY / window.innerHeight)
-      targetLookAt.y +=
-        (targetY - initialY) * Math.min(1, window.scrollY / window.innerHeight)
+      const offsetY = (targetY - initialY) * scrollProgress.current
+      targetPosition.y += offsetY
+      targetLookAt.y += offsetY
     }
 
     if (disableCameraTransition || firstRender.current) {

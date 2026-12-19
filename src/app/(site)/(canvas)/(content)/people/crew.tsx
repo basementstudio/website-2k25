@@ -127,7 +127,8 @@ export const Crew = ({ data }: { data: PersonDisplay[] }) => {
                     className={cn(
                       "with-diagonal-lines pointer-events-none !absolute -bottom-px -top-px left-0 right-0 opacity-0 transition-opacity duration-200",
                       {
-                        "opacity-100": debouncedHoveredPerson === person.title
+                        "animate-diagonal-lines opacity-100":
+                          debouncedHoveredPerson === person.title
                       }
                     )}
                   />
@@ -261,7 +262,7 @@ export const MobileFaces = ({ data }: MobileFacesProps) => (
             }}
           >
             <div className="with-dots !absolute -inset-px" />
-            <div className="with-diagonal-lines absolute inset-0 h-full w-full" />
+            <div className="with-diagonal-lines animate-diagonal-lines absolute inset-0 h-full w-full" />
           </div>
         </div>
       </article>
@@ -307,7 +308,7 @@ export const Face = ({
     <div
       className={cn(
         "with-diagonal-lines pointer-events-none !absolute inset-0 opacity-0 transition-opacity duration-200",
-        { "opacity-100": hoveredPerson === person.title }
+        { "animate-diagonal-lines opacity-100": hoveredPerson === person.title }
       )}
     />
   </div>
@@ -328,7 +329,7 @@ export const CrewFooter = ({ spanStart, spanEnd }: CrewFooterProps) => {
 
   return (
     <div
-      className="with-diagonal-lines relative col-span-full flex min-h-32 items-center justify-center bg-brand-k"
+      className="with-diagonal-lines animate-diagonal-lines relative col-span-full flex min-h-32 items-center justify-center bg-brand-k"
       style={{
         gridColumn: `span ${spanStart} / span ${spanEnd}`
       }}

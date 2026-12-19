@@ -35,7 +35,7 @@ export const More = ({ posts }: MoreProps) => {
                   className="flex gap-x-2 py-2 focus-visible:!ring-offset-0"
                   aria-label={`View ${post.title ?? "Untitled"}`}
                 >
-                  <div className="with-diagonal-lines pointer-events-none !absolute -bottom-px -top-px left-0 right-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+                  <div className="with-diagonal-lines group-hover:animate-diagonal-lines pointer-events-none !absolute -bottom-px -top-px left-0 right-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
 
                   <div className="relative h-[60px] w-[136px] overflow-clip after:absolute after:inset-0 after:border after:border-brand-w1/20">
                     {heroImg && (

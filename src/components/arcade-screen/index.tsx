@@ -13,9 +13,9 @@ import { Box3 } from "three"
 import { degToRad } from "three/src/math/MathUtils.js"
 
 import { useAssets } from "@/components/assets-provider"
+import { trackSceneVideo } from "@/components/scene/scene-videos"
 import { useCurrentScene } from "@/hooks/use-current-scene"
 import { useFrameCallback } from "@/hooks/use-pausable-time"
-import { useVideoTextureResume } from "@/hooks/use-video-resume"
 import { createScreenMaterial } from "@/shaders/material-screen"
 import { useArcadeStore } from "@/store/arcade-store"
 
@@ -59,12 +59,16 @@ export const ArcadeScreen = () => {
   const bootTexture = useTexture(arcade.boot, (texture) => {
     texture.flipY = false
   })
-  const videoTexture = useVideoTexture(arcade.idleScreen, { loop: true })
-  const screenMaterial = useMemo(() => createScreenMaterial(), [])
+  const videoTexture = useVideoTexture(arcade.idleScreen, {
+    loop: true,
+    start: false
+  })
+  const screenMaterial = useMemo(() => {
+    const material = createScreenMaterial()
+    material.onBeforeRender = trackSceneVideo
+    return material
+  }, [])
   const renderTarget = useMemo(() => new WebGLRenderTarget(1024, 1024), [])
-
-  // Use our custom hook to ensure video playback resumes when tab becomes visible
-  useVideoTextureResume(videoTexture)
 
   useEffect(() => {
     const screen = scene.getObjectByName("SM_ArcadeLab_Screen")
