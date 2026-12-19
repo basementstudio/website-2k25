@@ -1,5 +1,5 @@
 import { useTexture } from "@react-three/drei"
-import { useEffect, useMemo, useRef } from "react"
+import { Suspense, useEffect, useMemo, useRef } from "react"
 import {
   ClampToEdgeWrapping,
   HalfFloatType,
@@ -11,6 +11,7 @@ import {
   RepeatWrapping,
   RGBAFormat,
   Scene,
+  type ShaderMaterial,
   SRGBColorSpace,
   Vector2,
   Vector3,
@@ -108,6 +109,24 @@ const MORNING_ZENITH = new Vector3(0.85, 0.75, 1.15)
 const EVENING_HORIZON = new Vector3(1.25, 0.55, 0.28)
 const EVENING_ZENITH = new Vector3(0.75, 0.65, 1.1)
 
+// Its own Suspense boundary: the sky sits inside <Map/>, and suspending there
+// would hold the whole office back for a texture that is only a moon.
+const Moon = ({ skyMaterial }: { skyMaterial: ShaderMaterial }) => {
+  const {
+    mapTextures: { moon }
+  } = useAssets()
+  const moonTexture = useTexture(moon)
+
+  useEffect(() => {
+    moonTexture.colorSpace = SRGBColorSpace
+    moonTexture.wrapS = moonTexture.wrapT = ClampToEdgeWrapping
+    moonTexture.needsUpdate = true
+    skyMaterial.uniforms.uMoonMap.value = moonTexture
+  }, [moonTexture, skyMaterial])
+
+  return null
+}
+
 export const Sky = () => {
   const { lutTarget, lutScene, lutCamera, lutMaterial, skyMaterial } =
     useMemo(() => {
@@ -155,18 +174,6 @@ export const Sky = () => {
     },
     [lutTarget, lutMaterial, skyMaterial]
   )
-
-  const {
-    mapTextures: { moon }
-  } = useAssets()
-  const moonTexture = useTexture(moon)
-
-  useEffect(() => {
-    moonTexture.colorSpace = SRGBColorSpace
-    moonTexture.wrapS = moonTexture.wrapT = ClampToEdgeWrapping
-    moonTexture.needsUpdate = true
-    skyMaterial.uniforms.uMoonMap.value = moonTexture
-  }, [moonTexture, skyMaterial])
 
   const smooth = useRef({
     cloud: useWeather.getState().cloudCover,
@@ -418,9 +425,14 @@ export const Sky = () => {
   }, 0)
 
   return (
-    <mesh position={SKY_SPHERE_CENTER} renderOrder={1} frustumCulled={false}>
-      <sphereGeometry args={[SKY_SPHERE_RADIUS, 32, 16]} />
-      <primitive object={skyMaterial} attach="material" />
-    </mesh>
+    <>
+      <mesh position={SKY_SPHERE_CENTER} renderOrder={1} frustumCulled={false}>
+        <sphereGeometry args={[SKY_SPHERE_RADIUS, 32, 16]} />
+        <primitive object={skyMaterial} attach="material" />
+      </mesh>
+      <Suspense fallback={null}>
+        <Moon skyMaterial={skyMaterial} />
+      </Suspense>
+    </>
   )
 }

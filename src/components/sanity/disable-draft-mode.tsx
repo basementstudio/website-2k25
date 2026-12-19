@@ -1,21 +1,13 @@
 "use client"
 
-import { useIsPresentationTool } from "next-sanity/hooks"
+import dynamic from "next/dynamic"
 
-export function DisableDraftMode() {
-  const isPresentationTool = useIsPresentationTool()
+// `next-sanity/hooks` statically imports the whole visual-editing stack
+// (@sanity/ui, icons, rxjs, xstate). The root layout references this file for
+// every visitor, so the import must stay behind a dynamic boundary.
+const DisableDraftModeButton = dynamic(
+  () => import("./disable-draft-mode-button"),
+  { ssr: false }
+)
 
-  // Only show the disable draft mode button when outside of Presentation Tool
-  if (isPresentationTool === null || isPresentationTool === true) {
-    return null
-  }
-
-  return (
-    <a
-      href="/api/draft-mode/disable"
-      className="fixed bottom-4 right-4 bg-gray-50 px-4 py-2 text-black"
-    >
-      Disable Draft Mode
-    </a>
-  )
-}
+export const DisableDraftMode = () => <DisableDraftModeButton />
