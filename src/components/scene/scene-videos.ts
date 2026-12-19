@@ -10,8 +10,6 @@ export function createSceneVideoTexture(url: string) {
   return new VideoTexture(video)
 }
 
-// The office shares one canvas across routes. Several meshes can use the
-// same video, and the arcade can switch its map to a non-video texture.
 const drawn = new Set<HTMLVideoElement>()
 const playing = new Set<HTMLVideoElement>()
 
@@ -33,7 +31,6 @@ export function syncSceneVideos(paused: boolean) {
       if (playing.has(video)) continue
       playing.add(video)
       video.play().catch((error) => {
-        // A camera move can pause the video before play() resolves.
         if (error.name !== "AbortError")
           console.warn("Video play failed:", error)
       })

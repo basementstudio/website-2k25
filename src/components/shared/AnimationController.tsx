@@ -65,11 +65,9 @@ export function AnimationController() {
   useEffect(() => {
     if (isPaused) return
     invalidate()
-    // Pausing or unmounting may leave no further frames to stop playback.
     return () => syncSceneVideos(true)
   }, [invalidate, isPaused])
 
-  // Run after Renderer (priority 1) so Three has culled off-camera screens.
   useFrame(() => {
     syncSceneVideos(isPaused)
     if (!isPaused) invalidate()

@@ -12,8 +12,6 @@ const MusicToggle = () => {
   useEffect(() => {
     if (!music || !isVisible || !barsRef.current) return
 
-    // Scale each 2px bar to 8–12px on the compositor. Animating SVG height
-    // and y forced layout every frame, even with the office offscreen.
     const bars = barsRef.current.querySelectorAll("span")
     const animations = Array.from(bars, (bar) => {
       const maxHeight = Math.floor(Math.random() * 5) + 8

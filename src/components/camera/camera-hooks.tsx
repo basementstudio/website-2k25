@@ -182,8 +182,6 @@ export const useCameraMovement = (
   const targetY = cameraConfig?.targetScrollY ?? -initialY
   const scrollProgress = useRef(0)
 
-  // Reading scrollY in the render loop can force a synchronous style update
-  // even while the page is stationary.
   useEffect(() => {
     if (!isDesktop) return
 
