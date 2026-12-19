@@ -3,7 +3,7 @@ import { Link } from "../primitives/link"
 export const Contact = () => (
   <div className="grid-layout pb-16 pt-12 lg:pb-32 lg:pt-16">
     <div className="relative col-span-full grid h-fit grid-cols-4 gap-2 !px-0 lg:col-span-10 lg:col-start-2 lg:grid-cols-10 2xl:col-start-3">
-      <div className="with-diagonal-lines pointer-events-none !absolute inset-0" />
+      <div className="with-diagonal-lines animate-diagonal-lines pointer-events-none !absolute inset-0" />
 
       <h2 className="relative col-span-2 mb-2 text-f-h3-mobile text-brand-g1 lg:text-f-h3">
         Contact

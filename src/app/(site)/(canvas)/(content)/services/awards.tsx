@@ -93,7 +93,7 @@ export const Awards = ({ data }: { data: AwardDisplay[] }) => {
                     )}
                   </span>
                 </div>
-                <div className="with-diagonal-lines pointer-events-none !absolute -top-px bottom-0 left-0 right-0 opacity-0 transition-opacity duration-0 group-hover:opacity-100" />
+                <div className="with-diagonal-lines group-hover:animate-diagonal-lines pointer-events-none !absolute -top-px bottom-0 left-0 right-0 opacity-0 transition-opacity duration-0 group-hover:opacity-100" />
               </li>
             ))}
           </ul>

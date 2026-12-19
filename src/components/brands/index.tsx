@@ -100,7 +100,8 @@ export const BrandsDesktop = ({ brands }: BrandsDesktopProps) => {
                 <div
                   className={cn(
                     "with-diagonal-lines pointer-events-none !absolute inset-0 opacity-0 transition-opacity duration-300",
-                    hoveredBrandId === brand._id && "opacity-100"
+                    hoveredBrandId === brand._id &&
+                      "animate-diagonal-lines opacity-100"
                   )}
                 />
                 {brand.logo ? (

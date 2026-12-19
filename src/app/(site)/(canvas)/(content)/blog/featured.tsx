@@ -30,7 +30,7 @@ export async function Featured() {
               href={`/post/${post.slug}`}
               aria-label={`View ${post.title ?? "Untitled"}`}
             >
-              <div className="with-diagonal-lines pointer-events-none !absolute -bottom-px -top-px left-0 right-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+              <div className="with-diagonal-lines group-hover:animate-diagonal-lines pointer-events-none !absolute -bottom-px -top-px left-0 right-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
 
               <div className="relative col-span-full my-auto aspect-[418/228] overflow-clip bg-brand-g2/20 after:absolute after:inset-0 after:border after:border-brand-w1/20 lg:col-span-3">
                 <div className="with-dots h-full w-full">

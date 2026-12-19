@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import { useContactStore } from "@/components/contact/contact-store"
 import { useAppLoadingStore } from "@/components/loading/app-loading-handler"
 import { useNavigationStore } from "@/components/navigation-handler/navigation-store"
+import { syncSceneVideos } from "@/components/scene/scene-videos"
 
 export function AnimationController() {
   const invalidate = useThree((state) => state.invalidate)
@@ -62,12 +63,15 @@ export function AnimationController() {
   }, [gl])
 
   useEffect(() => {
-    if (!isPaused) invalidate()
+    if (isPaused) return
+    invalidate()
+    return () => syncSceneVideos(true)
   }, [invalidate, isPaused])
 
   useFrame(() => {
+    syncSceneVideos(isPaused)
     if (!isPaused) invalidate()
-  })
+  }, 2)
 
   return null
 }
