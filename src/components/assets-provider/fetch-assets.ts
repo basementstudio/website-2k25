@@ -11,6 +11,14 @@ export interface AssetsResult {
   basketball: string
   basketballNet: string
   contactPhone: string
+  /** Low-resolution stand-ins the scene boots from; see texture-upgrade.ts. */
+  previews: {
+    office: string
+    officeItems: string
+    outdoor: string
+    outdoorCars: string
+    bakes: string
+  }
   specialEvents: {
     christmas: {
       tree: string

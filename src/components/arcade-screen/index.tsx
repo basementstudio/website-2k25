@@ -1,19 +1,23 @@
-import {
-  PerspectiveCamera,
-  useTexture,
-  useVideoTexture
-} from "@react-three/drei"
+import { PerspectiveCamera, useTexture } from "@react-three/drei"
 import { useThree } from "@react-three/fiber"
 import { animate } from "motion"
 import dynamic from "next/dynamic"
 import { usePathname } from "next/navigation"
 import { Suspense, useEffect, useMemo, useState } from "react"
-import { type Mesh, Vector3, WebGLRenderTarget } from "three"
-import { Box3 } from "three"
+import {
+  Box3,
+  type Mesh,
+  SRGBColorSpace,
+  Vector3,
+  WebGLRenderTarget
+} from "three"
 import { degToRad } from "three/src/math/MathUtils.js"
 
 import { useAssets } from "@/components/assets-provider"
-import { trackSceneVideo } from "@/components/scene/scene-videos"
+import {
+  createSceneVideoTexture,
+  trackSceneVideo
+} from "@/components/scene/scene-videos"
 import { useCurrentScene } from "@/hooks/use-current-scene"
 import { useFrameCallback } from "@/hooks/use-pausable-time"
 import { createScreenMaterial } from "@/shaders/material-screen"
@@ -59,10 +63,13 @@ export const ArcadeScreen = () => {
   const bootTexture = useTexture(arcade.boot, (texture) => {
     texture.flipY = false
   })
-  const videoTexture = useVideoTexture(arcade.idleScreen, {
-    loop: true,
-    start: false
-  })
+  // Not drei's useVideoTexture: it statically imports hls.js (~150 kB gzip)
+  // into the scene chunk to play a plain mp4.
+  const videoTexture = useMemo(() => {
+    const texture = createSceneVideoTexture(arcade.idleScreen)
+    texture.colorSpace = SRGBColorSpace
+    return texture
+  }, [arcade.idleScreen])
   const screenMaterial = useMemo(() => {
     const material = createScreenMaterial()
     material.onBeforeRender = trackSceneVideo

@@ -1,5 +1,6 @@
 "use client"
 
+import { useThree } from "@react-three/fiber"
 import { memo, Suspense, useEffect, useMemo, useRef } from "react"
 import { Mesh, MeshStandardMaterial, Object3D } from "three"
 import * as THREE from "three"
@@ -19,6 +20,7 @@ import {
 } from "@/components/city-skyline"
 import { Clock } from "@/components/clock"
 import { Godrays } from "@/components/godrays"
+import { useAppLoadingStore } from "@/components/loading/app-loading-handler"
 import { LockedDoor } from "@/components/locked-door"
 import { useNavigationStore } from "@/components/navigation-handler/navigation-store"
 import { OutdoorCars } from "@/components/outdoor-cars"
@@ -37,6 +39,7 @@ import { createGlobalShaderMaterial } from "@/shaders/material-global-shader"
 import { createNotFoundMaterial } from "@/shaders/material-not-found"
 
 import { extractMeshes } from "./extract-meshes"
+import { upgradePreviewTextures } from "./texture-upgrade"
 import { useFrameLoop } from "./use-frame-loop"
 import { useLoader } from "./use-loader"
 
@@ -45,6 +48,7 @@ export const Map = memo(() => {
     useAssets()
 
   const {
+    previewTextures,
     office,
     officeItems,
     outdoor,
@@ -55,6 +59,24 @@ export const Map = memo(() => {
   } = useLoader()
 
   useFrameLoop()
+
+  const scene = useThree((state) => state.scene)
+  const gl = useThree((state) => state.gl)
+  const defaultCamera = useThree((state) => state.camera)
+  const firstFrameReady = useAppLoadingStore((state) => state.firstFrameReady)
+
+  useEffect(() => {
+    if (!firstFrameReady) return
+
+    upgradePreviewTextures({
+      previews: previewTextures,
+      scene,
+      camera: useNavigationStore.getState().mainCamera ?? defaultCamera,
+      gl
+    })
+    // One-shot: `firstFrameReady` only ever goes false -> true.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [firstFrameReady])
 
   const isBasketball = useNavigationStore(
     (state) => state.currentScene?.name === "basketball"
@@ -280,7 +302,10 @@ export const Map = memo(() => {
 
       {/*Services */}
       <Sky />
-      <CitySkyline />
+      {/* A backdrop outside the windows must not hold the office back. */}
+      <Suspense fallback={null}>
+        <CitySkyline />
+      </Suspense>
       <Weather />
       <OutdoorCars />
       <ChristmasTree />

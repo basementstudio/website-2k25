@@ -19,6 +19,7 @@ import {
 import { GLTF } from "three/examples/jsm/Addons.js"
 import { create } from "zustand"
 
+import { DRACO_DECODER_PATH } from "@/lib/3d-config/decoder-paths"
 import { createFlowMaterial } from "@/shaders/material-flow"
 import { createSolidRevealMaterial } from "@/shaders/material-solid-reveal"
 import { doubleFbo } from "@/utils/double-fbo"
@@ -85,7 +86,7 @@ interface GLTFNodes extends GLTF {
 
 function LoadingScene({ modelUrl }: { modelUrl: string }) {
   const { actualCamera } = useLoadingWorkerStore()
-  const { nodes } = useGLTF(modelUrl!) as any as GLTFNodes
+  const { nodes } = useGLTF(modelUrl!, DRACO_DECODER_PATH) as any as GLTFNodes
 
   const solidParent = nodes.SM_Solid
 

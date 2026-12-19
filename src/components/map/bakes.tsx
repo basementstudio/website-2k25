@@ -3,12 +3,17 @@
 import { useLoader, useThree } from "@react-three/fiber"
 import { memo, Suspense, useEffect, useMemo } from "react"
 import {
+  DataTexture,
+  DataUtils,
   Group,
+  HalfFloatType,
   LinearFilter,
   Mesh,
   NearestFilter,
   NoColorSpace,
+  type Object3D,
   RawShaderMaterial,
+  RGBAFormat,
   ShaderMaterial,
   Texture,
   TextureLoader
@@ -17,9 +22,11 @@ import {
 import { useAssets } from "@/components/assets-provider"
 import { useAppLoadingStore } from "@/components/loading/app-loading-handler"
 import { cctvConfig } from "@/components/postprocessing/renderer"
-import { useKTX2Textures } from "@/hooks/use-ktx2-loader"
+import { getKTX2Loader } from "@/hooks/use-ktx2-loader"
 import { useMesh } from "@/hooks/use-mesh"
 import { markCanvasBootStage } from "@/lib/canvas-boot"
+
+import { enqueueUpgrade, UPGRADE_PRIORITY } from "./upgrade-queue"
 
 interface Bake {
   lightmap?: Texture
@@ -64,75 +71,138 @@ const addReflex = (update: TextureUpdate) => {
   material.uniforms.glassReflex.value = update.texture
 }
 
+// linear so baked lighting reads as smooth gradients instead of texel
+// stair-steps; AO is part of the same shading and shows the same steps.
+const asBakedShading = <T extends Texture>(map: T) => {
+  map.flipY = false
+  map.generateMipmaps = false
+  map.minFilter = LinearFilter
+  map.magFilter = LinearFilter
+  map.colorSpace = NoColorSpace
+  map.needsUpdate = true
+  return map
+}
+
+interface BakePreviews {
+  lightmaps: Record<string, { width: number; height: number; rgbe: string }>
+  ambientOcclusion: Record<string, string>
+}
+
+interface LoadedPreviews {
+  lightmaps: Map<string, Texture>
+  ambientOcclusion: Map<string, Texture>
+}
+
+// Inverse of `toRgbe` in scripts/3d-assets/build-previews.ts.
+const decodeLightmapPreview = ({
+  width,
+  height,
+  rgbe
+}: BakePreviews["lightmaps"][string]) => {
+  const bytes = Uint8Array.from(atob(rgbe), (char) => char.charCodeAt(0))
+  const data = new Uint16Array(width * height * 4)
+  const one = DataUtils.toHalfFloat(1)
+
+  for (let i = 0; i < data.length; i += 4) {
+    const exponent = bytes[i + 3]
+    const scale = exponent === 0 ? 0 : 2 ** (exponent - 136)
+    for (let channel = 0; channel < 3; channel++) {
+      const mantissa = bytes[i + channel]
+      data[i + channel] =
+        mantissa === 0 ? 0 : DataUtils.toHalfFloat((mantissa + 0.5) * scale)
+    }
+    data[i + 3] = one
+  }
+
+  return asBakedShading(
+    new DataTexture(data, width, height, RGBAFormat, HalfFloatType)
+  )
+}
+
+const loadPreviews = async (url: string): Promise<LoadedPreviews> => {
+  const response = await fetch(url)
+  if (!response.ok) throw new Error(`Bake previews: HTTP ${response.status}`)
+  const previews = (await response.json()) as BakePreviews
+
+  const images = new TextureLoader()
+  const ambientOcclusion = await Promise.all(
+    Object.entries(previews.ambientOcclusion).map(
+      async ([source, dataUrl]) =>
+        [source, asBakedShading(await images.loadAsync(dataUrl))] as const
+    )
+  )
+
+  return {
+    lightmaps: new Map(
+      Object.entries(previews.lightmaps).map(([source, preview]) => [
+        source,
+        decodeLightmapPreview(preview)
+      ])
+    ),
+    ambientOcclusion: new Map(ambientOcclusion)
+  }
+}
+
+interface PreviewsEntry {
+  promise: Promise<void>
+  result?: LoadedPreviews
+  error?: unknown
+}
+
+const previewsCache = new Map<string, PreviewsEntry>()
+
+const useBakePreviews = (url: string) => {
+  let entry = previewsCache.get(url)
+  if (!entry) {
+    const created: PreviewsEntry = {
+      promise: loadPreviews(url).then(
+        (result) => {
+          created.result = result
+        },
+        (error) => {
+          created.error = error
+        }
+      )
+    }
+    previewsCache.set(url, created)
+    entry = created
+  }
+
+  if (entry.error) throw entry.error
+  if (!entry.result) throw entry.promise
+  return entry.result
+}
+
+// The scene reveals on previews of the lightmaps and AO (one small request);
+// `useBakeUpgrades` swaps in the full-resolution maps afterwards.
 const useBakes = (): Record<string, Bake> => {
-  const { bakes, matcaps, glassReflexes } = useAssets()
+  const { bakes, matcaps, glassReflexes, previews } = useAssets()
 
-  const withLightmap = useMemo(
-    () => bakes.filter((bake) => bake.lightmap),
-    [bakes]
-  )
-
-  const withAmbientOcclusion = useMemo(
-    () => bakes.filter((bake) => bake.ambientOcclusion),
-    [bakes]
-  )
-
-  const occlusionUrls = withAmbientOcclusion.map(
-    (bake) => bake.ambientOcclusion
-  )
   const matcapUrls = matcaps.map((matcap) => matcap.file)
   const reflexUrls = glassReflexes.map((reflex) => reflex.url)
 
-  useLoader.preload(TextureLoader, occlusionUrls)
   useLoader.preload(TextureLoader, matcapUrls)
   useLoader.preload(TextureLoader, reflexUrls)
 
-  const loadedLightmaps = useKTX2Textures(
-    withLightmap.map((bake) => bake.lightmap)
-  )
-  const loadedAmbientOcclusion = useLoader(TextureLoader, occlusionUrls)
+  const bakePreviews = useBakePreviews(previews.bakes)
   const loadedMatcaps = useLoader(TextureLoader, matcapUrls)
   const loadedReflexes = useLoader(TextureLoader, reflexUrls)
 
   const meshMaps = useMemo(() => {
     const maps: Record<string, Bake> = {}
 
-    loadedLightmaps.forEach((map, index) => {
-      const meshNames = withLightmap[index].meshes
-      map.generateMipmaps = false
-      // linear so baked lighting reads as smooth gradients instead of
-      // texel stair-steps
-      map.minFilter = LinearFilter
-      map.magFilter = LinearFilter
-      map.colorSpace = NoColorSpace
-      map.needsUpdate = true
+    for (const bake of bakes) {
+      const lightmap = bakePreviews.lightmaps.get(bake.lightmap)
+      const aomap = bakePreviews.ambientOcclusion.get(bake.ambientOcclusion)
 
-      for (const meshName of meshNames) {
+      for (const meshName of bake.meshes) {
         if (!maps[meshName]) {
           maps[meshName] = {}
         }
-        maps[meshName].lightmap = map
+        if (lightmap) maps[meshName].lightmap = lightmap
+        if (aomap) maps[meshName].aomap = aomap
       }
-    })
-
-    loadedAmbientOcclusion.forEach((map, index) => {
-      const meshNames = withAmbientOcclusion[index].meshes
-      map.flipY = false
-      map.generateMipmaps = false
-      // linear like the lightmaps — AO is part of the baked shading and
-      // shows the same texel stair-steps at Nearest
-      map.minFilter = LinearFilter
-      map.magFilter = LinearFilter
-      map.colorSpace = NoColorSpace
-      map.needsUpdate = true
-
-      for (const meshName of meshNames) {
-        if (!maps[meshName]) {
-          maps[meshName] = {}
-        }
-        maps[meshName].aomap = map
-      }
-    })
+    }
 
     loadedMatcaps.forEach((map, index) => {
       map.flipY = false
@@ -165,10 +235,8 @@ const useBakes = (): Record<string, Bake> => {
 
     return maps
   }, [
-    loadedLightmaps,
-    loadedAmbientOcclusion,
-    withLightmap,
-    withAmbientOcclusion,
+    bakes,
+    bakePreviews,
     matcaps,
     loadedMatcaps,
     loadedReflexes,
@@ -176,6 +244,69 @@ const useBakes = (): Record<string, Bake> => {
   ])
 
   return meshMaps
+}
+
+const forEachBakedMesh = (
+  scene: Object3D,
+  meshNames: string[],
+  visit: (mesh: Mesh) => void
+) => {
+  for (const name of meshNames) {
+    const meshOrGroup = scene.getObjectByName(name)
+    if (meshOrGroup instanceof Mesh) {
+      visit(meshOrGroup)
+    } else if (meshOrGroup instanceof Group) {
+      meshOrGroup.traverse((child) => {
+        if (child instanceof Mesh) visit(child)
+      })
+    }
+  }
+}
+
+const useBakeUpgrades = (ready: boolean) => {
+  const { bakes, previews } = useAssets()
+  const scene = useThree((state) => state.scene)
+  const gl = useThree((state) => state.gl)
+  const firstFrameReady = useAppLoadingStore((state) => state.firstFrameReady)
+
+  useEffect(() => {
+    if (!ready || !firstFrameReady) return
+
+    const loaded = previewsCache.get(previews.bakes)?.result
+    const ktx2 = getKTX2Loader(gl)
+    const images = new TextureLoader()
+
+    for (const bake of bakes) {
+      if (bake.lightmap) {
+        enqueueUpgrade(UPGRADE_PRIORITY.lighting, async () => {
+          const texture = asBakedShading(await ktx2.loadAsync(bake.lightmap))
+          forEachBakedMesh(scene, bake.meshes, (mesh) =>
+            addLightmap({ mesh, texture })
+          )
+          // Recorded so a later re-apply can't put the preview back.
+          const preview = loaded?.lightmaps.get(bake.lightmap)
+          loaded?.lightmaps.set(bake.lightmap, texture)
+          preview?.dispose()
+        })
+      }
+
+      if (bake.ambientOcclusion) {
+        enqueueUpgrade(UPGRADE_PRIORITY.lighting, async () => {
+          const texture = asBakedShading(
+            await images.loadAsync(bake.ambientOcclusion)
+          )
+          forEachBakedMesh(scene, bake.meshes, (mesh) =>
+            addAmbientOcclusion({ mesh, texture })
+          )
+          const preview = loaded?.ambientOcclusion.get(bake.ambientOcclusion)
+          loaded?.ambientOcclusion.set(bake.ambientOcclusion, texture)
+          preview?.dispose()
+        })
+      }
+    }
+    // One-shot: `ready` and `firstFrameReady` only ever go false -> true.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, firstFrameReady])
 }
 
 /** Attach a material to this array and it will change its uOpacity onLoad */
@@ -193,6 +324,8 @@ const Bakes = () => {
   }, [])
 
   const mapMaterialsReady = useMesh((state) => state.mapMaterialsReady)
+
+  useBakeUpgrades(mapMaterialsReady)
 
   useEffect(() => {
     if (!mapMaterialsReady) return

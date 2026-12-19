@@ -1,0 +1,24 @@
+{
+  "models": {
+    "office": {
+      "source": "/3d/models/office-c7da4e83.glb",
+      "url": "/3d/models/office-preview-38931671.glb"
+    },
+    "officeItems": {
+      "source": "/3d/models/officeItems-9fd9c82a.glb",
+      "url": "/3d/models/officeItems-preview-97c4e88b.glb"
+    },
+    "outdoor": {
+      "source": "/3d/models/outdoor-b620f1de.glb",
+      "url": "/3d/models/outdoor-preview-c3306b74.glb"
+    },
+    "outdoorCars": {
+      "source": "/3d/models/outdoorCars-d9030620.glb",
+      "url": "/3d/models/outdoorCars-preview-7ec68af1.glb"
+    }
+  },
+  "bakes": {
+    "source": "af04ca86",
+    "url": "/3d/textures/bakes-preview-9b8f2838.json"
+  }
+}

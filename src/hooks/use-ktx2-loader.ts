@@ -2,6 +2,8 @@ import { useThree } from "@react-three/fiber"
 import type { Texture, WebGLRenderer } from "three"
 import { KTX2Loader } from "three/examples/jsm/loaders/KTX2Loader.js"
 
+import { BASIS_TRANSCODER_PATH } from "@/lib/3d-config/decoder-paths"
+
 // Served from public/, so it is fetched by URL and never resolved through
 // node_modules — nothing makes it track the installed `three`. Keep the two in
 // step with `pnpm basis:sync` (wired into `pnpm build`); `pnpm basis:check`
@@ -12,14 +14,12 @@ import { KTX2Loader } from "three/examples/jsm/loaders/KTX2Loader.js"
 // loads this transcoder. Windows has no ASTC and must transcode to BC6H, so a
 // transcoder older than basis_universal 1.60 (no UASTC HDR) fails there and
 // only there, as `THREE.KTX2Loader: .transcodeImage failed.`
-const TRANSCODER_PATH = "/basis-transcoder/"
-
 let loader: KTX2Loader | null = null
 
 export const getKTX2Loader = (gl: WebGLRenderer): KTX2Loader => {
   if (!loader) {
     loader = new KTX2Loader()
-    loader.setTranscoderPath(TRANSCODER_PATH)
+    loader.setTranscoderPath(BASIS_TRANSCODER_PATH)
     loader.detectSupport(gl)
   }
   return loader
