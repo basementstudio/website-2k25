@@ -3,13 +3,13 @@ import type { Metadata } from "next"
 import { fetchHomepage } from "@/app/(site)/(canvas)/(content)/(home)/sanity"
 import { fetchOpenPositions } from "@/app/(site)/(canvas)/(content)/people/sanity"
 import { fetchServicesPage } from "@/app/(site)/(canvas)/(content)/services/sanity"
-import { fetchShowcaseListForMarkdown } from "@/app/(site)/(canvas)/(content)/showcase/sanity"
 import { fetchFaqPage } from "@/app/(site)/(plain)/(content)/faq/sanity"
-import { fetchAllPostsForIndex } from "@/app/(site)/(plain)/(content)/post/[slug]/sanity"
 import { fetchCompanyInfo, fetchCurrentYear } from "@/components/layout/sanity"
-import { COMPANY_FACTS, formatFactList } from "@/lib/company-facts"
+import { COMPANY_FACTS } from "@/lib/company-facts"
+import { getMachineProfile } from "@/lib/machine-profile"
+import { formatAwards } from "@/lib/structured-data/format-award"
 import { PageJsonLd } from "@/lib/structured-data/page-json-ld"
-import { getImageUrl } from "@/service/sanity/helpers"
+import { fetchRecentContent } from "@/service/markdown/recent-content"
 import { fetchOrganizationData } from "@/service/sanity/organization"
 
 import { Field, linkClass, MachineLink, Section } from "../components"
@@ -41,8 +41,7 @@ const AiPage = async () => {
     { homepage },
     servicesPage,
     positions,
-    showcaseList,
-    posts,
+    { projects: showcaseList, posts },
     companyInfo,
     orgData,
     year,
@@ -51,8 +50,7 @@ const AiPage = async () => {
     fetchHomepage(),
     fetchServicesPage(),
     fetchOpenPositions(),
-    fetchShowcaseListForMarkdown(),
-    fetchAllPostsForIndex(),
+    fetchRecentContent(),
     fetchCompanyInfo(),
     fetchOrganizationData(),
     fetchCurrentYear(),
@@ -66,11 +64,9 @@ const AiPage = async () => {
   // HTML (ventures.tsx) only shows the first venture — match that.
   const venture = servicesPage?.ventures?.[0] ?? null
 
-  // Match the homepage logo grid: only clients with a resolvable logo, in the
-  // grid's curated order (brands.tsx applies the same filter).
-  const logoClients = (homepage?.clients ?? []).filter(
-    (client) => getImageUrl(client.logo) !== null
-  )
+  const { capabilities, services, clients, notableClients } =
+    getMachineProfile(homepage)
+  const recentAwards = formatAwards(orgData.awards).slice(0, 3)
 
   const socialLinks = [
     { label: "𝕏", url: companyInfo.twitter },
@@ -93,6 +89,18 @@ const AiPage = async () => {
             # plain-text mirror of basement.studio for AI agents, crawlers, and
             humans who prefer it raw.
           </p>
+          <div className="flex flex-wrap gap-x-4 gap-y-1">
+            {latestPosts.length ? (
+              <a href="#latest-writing" className={linkClass}>
+                latest posts
+              </a>
+            ) : null}
+            {showcaseList.length ? (
+              <a href="#showcase" className={linkClass}>
+                recent projects
+              </a>
+            ) : null}
+          </div>
         </header>
 
         <Section title="about">
@@ -107,34 +115,29 @@ const AiPage = async () => {
                 .join(", ")}
             </Field>
             <Field label="founded">{COMPANY_FACTS.foundingDate}</Field>
+            <Field label="founders">
+              <MachineLink href="/ai/people">
+                {COMPANY_FACTS.founders.join(", ")}
+              </MachineLink>
+            </Field>
             <Field label="location">
               {COMPANY_FACTS.locationName} ({COMPANY_FACTS.addressCountry})
             </Field>
             <Field label="area_served">{COMPANY_FACTS.areaServed}</Field>
-            <Field label="services">{COMPANY_FACTS.services.join(", ")}</Field>
-            <Field label="clients">
-              {COMPANY_FACTS.notableClients.join(", ")}
-            </Field>
+            <Field label="services">{services.join(", ")}</Field>
+            <Field label="clients">{notableClients.join(", ")}</Field>
             <Field label="knows_about">
               {COMPANY_FACTS.knowsAbout.join(", ")}
             </Field>
           </dl>
           <p>{COMPANY_FACTS.description}</p>
-          <p>
-            Founded in {COMPANY_FACTS.foundingDate} and based in{" "}
-            {COMPANY_FACTS.locationName}, the studio works primarily with
-            technology companies in the San Francisco Bay Area and has partnered
-            with startups and enterprise brands including{" "}
-            {formatFactList(COMPANY_FACTS.notableClients)}.
-          </p>
-          <p>{COMPANY_FACTS.awardsSummary}</p>
           <p>{COMPANY_FACTS.geistAttribution}</p>
         </Section>
 
-        {homepage?.capabilities?.length ? (
+        {capabilities.length ? (
           <Section title="capabilities">
             <ul className="flex flex-col gap-3">
-              {homepage.capabilities.map((cap) => (
+              {capabilities.map((cap) => (
                 <li key={cap._id} className="flex flex-col gap-1">
                   <h3 className="text-machine-bright">
                     {"* "}
@@ -163,10 +166,10 @@ const AiPage = async () => {
           </Section>
         ) : null}
 
-        {logoClients.length ? (
+        {clients.length ? (
           <Section title="clients">
             <p>
-              {logoClients.map((client, i) => (
+              {clients.map((client, i) => (
                 <span key={client._id}>
                   {i > 0 ? ", " : null}
                   {client.website ? (
@@ -212,7 +215,7 @@ const AiPage = async () => {
         ) : null}
 
         {showcaseList.length ? (
-          <Section title="showcase">
+          <Section title="showcase" id="showcase">
             <ul className="flex flex-col gap-1">
               {showcaseList.map((project) => {
                 const detail = [project.client, project.year]
@@ -232,8 +235,22 @@ const AiPage = async () => {
           </Section>
         ) : null}
 
+        <Section title="awards">
+          <p>{COMPANY_FACTS.awardsSummary}</p>
+          {recentAwards.length ? (
+            <>
+              <ul className="flex flex-col gap-1">
+                {recentAwards.map((award) => (
+                  <li key={award}>- {award}</li>
+                ))}
+              </ul>
+              <MachineLink href="/ai/services#awards">all awards</MachineLink>
+            </>
+          ) : null}
+        </Section>
+
         {latestPosts.length ? (
-          <Section title="latest_writing">
+          <Section title="latest_writing" id="latest-writing">
             <ul className="flex flex-col gap-1">
               {latestPosts.map((post) => (
                 <li key={post.slug}>
@@ -302,7 +319,9 @@ const AiPage = async () => {
               </Field>
             ))}
             <Field label="form">
-              <MachineLink href="/ai/contact">/ai/contact</MachineLink>
+              <a href="/contact" className={linkClass}>
+                /contact
+              </a>
             </Field>
             {socialLinks.map((social) => (
               <Field key={social.label} label={social.label}>
@@ -330,8 +349,8 @@ const AiPage = async () => {
             ))}
           </dl>
           <p className="text-machine-dim">
-            # every page also serves markdown: append .md to a URL, or request
-            it with Accept: text/markdown
+            # use /index.md for the homepage. for other content, append .md to
+            the human page URL or request it with Accept: text/markdown.
           </p>
         </Section>
 

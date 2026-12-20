@@ -7,7 +7,7 @@ const DISALLOW = ["/api/", "/studio", "/studio/"]
 /**
  * AI crawlers and assistants are explicitly allowed — LLM answer engines are a
  * first-class discovery channel for the studio (see the markdown mirrors in
- * `src/proxy.ts` and `public/llms.txt`).
+ * `src/proxy.ts` and `src/app/llms.txt/route.ts`).
  */
 const AI_BOTS = [
   "GPTBot",

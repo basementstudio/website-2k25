@@ -4,16 +4,24 @@ import { stegaClean } from "next-sanity"
 import { fetchHomepage } from "@/app/(site)/(canvas)/(content)/(home)/sanity"
 import { COMPANY_FACTS, formatFactList } from "@/lib/company-facts"
 import { SITE_URL } from "@/lib/constants"
+import { getMachineProfile } from "@/lib/machine-profile"
 import {
+  escapeLinkLabel,
+  escapeLinkUrl,
   type MarkdownResult,
   NOT_FOUND_MARKDOWN
 } from "@/service/markdown/document"
+import { recentContentMarkdown } from "@/service/markdown/recent-content"
 import { portableTextToMarkdown } from "@/service/sanity/portable-text-to-markdown"
 
 export async function buildIndexMarkdown(): Promise<MarkdownResult> {
   "use cache"
   // Draft mode leaves stega on — strip it from crawler-facing output.
-  const { homepage } = stegaClean(await fetchHomepage())
+  const [data, recent] = await Promise.all([
+    fetchHomepage(),
+    recentContentMarkdown()
+  ])
+  const { homepage } = stegaClean(data)
   if (!homepage) {
     cacheLife("hours")
     return { markdown: NOT_FOUND_MARKDOWN, status: 404 }
@@ -32,8 +40,9 @@ export async function buildIndexMarkdown(): Promise<MarkdownResult> {
         .join("\n")
     : null
 
-  const capabilities = homepage.capabilities?.length
-    ? homepage.capabilities
+  const profile = getMachineProfile(homepage)
+  const capabilities = profile.capabilities.length
+    ? profile.capabilities
         .map((cap) => {
           // Match HTML's title-based filter param (slug isn't used for filtering).
           const lines = [
@@ -48,9 +57,14 @@ export async function buildIndexMarkdown(): Promise<MarkdownResult> {
         .join("\n\n")
     : null
 
-  const clients = homepage.clients?.length
-    ? homepage.clients
-        .map((c) => (c.website ? `[${c.title}](${c.website})` : c.title))
+  const clients = profile.clients.length
+    ? profile.clients
+        .map((client) => {
+          const label = escapeLinkLabel(client.title)
+          return client.website
+            ? `[${label}](${escapeLinkUrl(client.website)})`
+            : label
+        })
         .join(", ")
     : null
 
@@ -59,7 +73,7 @@ export async function buildIndexMarkdown(): Promise<MarkdownResult> {
       baseUrl: SITE_URL
     }) || null
   const hasWhatWeDo = Boolean(whatWeDoIntro || capabilities)
-  const hasBody = Boolean(featuredWork || hasWhatWeDo || clients)
+  const hasBody = Boolean(recent || featuredWork || hasWhatWeDo || clients)
 
   const parts: Array<string | null> = [
     "# basement.studio",
@@ -71,6 +85,8 @@ export async function buildIndexMarkdown(): Promise<MarkdownResult> {
     "",
     hasBody ? "---" : null,
     hasBody ? "" : null,
+    recent || null,
+    recent ? "" : null,
     featuredWork ? "## Selected Work" : null,
     featuredWork ? "" : null,
     featuredWork,
@@ -85,14 +101,15 @@ export async function buildIndexMarkdown(): Promise<MarkdownResult> {
     clients ? "" : null,
     clients,
     "",
-    // Entity block mirroring the homepage's crawlable about section.
     "## About basement.studio",
     "",
     COMPANY_FACTS.description,
     "",
-    `Founded in ${COMPANY_FACTS.foundingDate} and based in ${COMPANY_FACTS.locationName}, the studio works primarily with technology companies in the San Francisco Bay Area and has partnered with startups and enterprise brands including ${formatFactList(COMPANY_FACTS.notableClients)}.`,
+    profile.founding,
     "",
-    `Services: ${formatFactList(COMPANY_FACTS.services)}.`,
+    `The studio offers ${formatFactList(profile.services)}.`,
+    "",
+    `Clients include ${formatFactList(profile.notableClients)}.`,
     "",
     COMPANY_FACTS.awardsSummary,
     "",
