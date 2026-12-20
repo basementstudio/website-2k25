@@ -9,6 +9,20 @@ import { getKTX2Loader } from "./use-ktx2-loader"
 
 type KTX2Capable = { setKTX2Loader: (loader: KTX2Loader) => unknown }
 
+// The preloaded GLBs can all finish in one turn. Give input a chance to
+// run between parsing a file and building its scene graph on phones.
+let nextScene = Promise.resolve()
+const yieldBeforeScene = () => ({
+  name: "yieldBeforeScene",
+  beforeRoot: () => {
+    if (window.innerWidth >= 1024) return null
+    nextScene = nextScene.then(
+      () => new Promise<void>((resolve) => setTimeout(resolve, 0))
+    )
+    return nextScene
+  }
+})
+
 export function useKTX2GLTF<T extends GLTF>(
   path: string,
   draco?: string,
@@ -28,6 +42,7 @@ export function useKTX2GLTF<T extends GLTF>(
   const { gl } = useThree()
 
   return useGLTF(path, draco, useCaching, (loader) => {
+    loader.register(yieldBeforeScene)
     ;(loader as unknown as KTX2Capable).setKTX2Loader(getKTX2Loader(gl))
   }) as unknown as T | T[]
 }

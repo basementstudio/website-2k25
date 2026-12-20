@@ -21,7 +21,7 @@ import {
 
 import { useAssets } from "@/components/assets-provider"
 import { useAppLoadingStore } from "@/components/loading/app-loading-handler"
-import { cctvConfig } from "@/components/postprocessing/renderer"
+import { SceneTextureLoader } from "@/components/scene/scene-texture-loader"
 import { getKTX2Loader } from "@/hooks/use-ktx2-loader"
 import { useMesh } from "@/hooks/use-mesh"
 import { markCanvasBootStage } from "@/lib/canvas-boot"
@@ -99,15 +99,15 @@ const decodeLightmapPreview = ({
   height,
   rgbe
 }: BakePreviews["lightmaps"][string]) => {
-  const bytes = Uint8Array.from(atob(rgbe), (char) => char.charCodeAt(0))
+  const bytes = atob(rgbe)
   const data = new Uint16Array(width * height * 4)
   const one = DataUtils.toHalfFloat(1)
 
   for (let i = 0; i < data.length; i += 4) {
-    const exponent = bytes[i + 3]
+    const exponent = bytes.charCodeAt(i + 3)
     const scale = exponent === 0 ? 0 : 2 ** (exponent - 136)
     for (let channel = 0; channel < 3; channel++) {
-      const mantissa = bytes[i + channel]
+      const mantissa = bytes.charCodeAt(i + channel)
       data[i + channel] =
         mantissa === 0 ? 0 : DataUtils.toHalfFloat((mantissa + 0.5) * scale)
     }
@@ -181,12 +181,12 @@ const useBakes = (): Record<string, Bake> => {
   const matcapUrls = matcaps.map((matcap) => matcap.file)
   const reflexUrls = glassReflexes.map((reflex) => reflex.url)
 
-  useLoader.preload(TextureLoader, matcapUrls)
-  useLoader.preload(TextureLoader, reflexUrls)
+  useLoader.preload(SceneTextureLoader, matcapUrls)
+  useLoader.preload(SceneTextureLoader, reflexUrls)
 
   const bakePreviews = useBakePreviews(previews.bakes)
-  const loadedMatcaps = useLoader(TextureLoader, matcapUrls)
-  const loadedReflexes = useLoader(TextureLoader, reflexUrls)
+  const loadedMatcaps = useLoader(SceneTextureLoader, matcapUrls)
+  const loadedReflexes = useLoader(SceneTextureLoader, reflexUrls)
 
   const meshMaps = useMemo(() => {
     const maps: Record<string, Bake> = {}
@@ -274,7 +274,7 @@ const useBakeUpgrades = (ready: boolean) => {
 
     const loaded = previewsCache.get(previews.bakes)?.result
     const ktx2 = getKTX2Loader(gl)
-    const images = new TextureLoader()
+    const images = new SceneTextureLoader()
 
     for (const bake of bakes) {
       if (bake.lightmap) {
@@ -369,11 +369,6 @@ const Bakes = () => {
 
     // Not on mount: bakes can resolve before the models exist.
     useAppLoadingStore.setState({ canRunMainApp: true })
-    const timeout = setTimeout(() => (cctvConfig.shouldBakeCCTV = true), 10)
-
-    return () => {
-      clearTimeout(timeout)
-    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mapMaterialsReady, bakes])
 

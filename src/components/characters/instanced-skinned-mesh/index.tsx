@@ -128,9 +128,17 @@ export const createInstancedSkinnedMesh = <T extends string>() => {
         })
       }
 
-      useInstancedMesh.setState({
-        instancedMesh: instancer
-      })
+      const poses = instancer.computeBoneTexture()
+      let timer: number
+      const prepare = () => {
+        if (poses.next().done) {
+          useInstancedMesh.setState({ instancedMesh: instancer })
+        } else {
+          timer = window.setTimeout(prepare, 0)
+        }
+      }
+      prepare()
+      return () => window.clearTimeout(timer)
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [refs, count, propMaterial])
 

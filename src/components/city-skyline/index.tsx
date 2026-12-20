@@ -1,8 +1,9 @@
-import { useTexture } from "@react-three/drei"
+import { useLoader } from "@react-three/fiber"
 import { useEffect } from "react"
 import { ClampToEdgeWrapping, NearestFilter, SRGBColorSpace } from "three"
 
 import { useAssets } from "@/components/assets-provider"
+import { SceneTextureLoader } from "@/components/scene/scene-texture-loader"
 import { useMesh } from "@/hooks/use-mesh"
 
 export const CITY_POSITION = [-56, 1.38, 72] as const
@@ -13,7 +14,10 @@ export const CitySkyline = () => {
     mapTextures: { cityDay, cityNight }
   } = useAssets()
 
-  const [dayTexture, nightTexture] = useTexture([cityDay, cityNight])
+  const [dayTexture, nightTexture] = useLoader(SceneTextureLoader, [
+    cityDay,
+    cityNight
+  ])
   const material = useMesh((s) => s.city.material)
 
   useEffect(() => {

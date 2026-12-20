@@ -1,8 +1,9 @@
-import { useTexture } from "@react-three/drei"
+import { useLoader } from "@react-three/fiber"
 import { memo, useMemo } from "react"
 import type * as THREE from "three"
 import { BufferAttribute, Color, FloatType } from "three"
 
+import { SceneTextureLoader } from "@/components/scene/scene-texture-loader"
 import { useKTX2GLTF } from "@/hooks/use-ktx2-gltf"
 import { useFrameCallback } from "@/hooks/use-pausable-time"
 import { createCharacterMaterial } from "@/shaders/material-characters"
@@ -51,12 +52,15 @@ function CharacterInstanceConfigInner() {
     characters.model
   ) as unknown as CharactersGLTF
 
-  const [textureBody, textureFaces, textureArms, textureComic] = useTexture([
-    characters.textureBody,
-    characters.textureFaces,
-    characters.textureArms,
-    characters.textureComic
-  ])
+  const [textureBody, textureFaces, textureArms, textureComic] = useLoader(
+    SceneTextureLoader,
+    [
+      characters.textureBody,
+      characters.textureFaces,
+      characters.textureArms,
+      characters.textureComic
+    ]
+  )
 
   const { fadeFactor } = useFadeAnimation()
 

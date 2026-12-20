@@ -18,6 +18,7 @@ const CANVAS_BOOT_TIMEOUT_MS = 20_000
 interface AppLoadingState {
   isCanvasInPage: boolean
   canvasVisible: boolean
+  mobileMenuOpen: boolean
   showLoadingCanvas: boolean
   canRunMainApp: boolean
   firstFrameReady: boolean
@@ -35,6 +36,7 @@ export const useAppLoadingStore = create<AppLoadingState>((set, get) => {
     isCanvasInPage: false,
     // Current route's canvas visibility (toggled per route by <SetCanvasMode>).
     canvasVisible: false,
+    mobileMenuOpen: false,
     /**
      * Used to show/hide loading canvas
      */

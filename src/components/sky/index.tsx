@@ -1,4 +1,4 @@
-import { useTexture } from "@react-three/drei"
+import { useLoader } from "@react-three/fiber"
 import { Suspense, useEffect, useMemo, useRef } from "react"
 import {
   ClampToEdgeWrapping,
@@ -19,6 +19,7 @@ import {
 } from "three"
 
 import { useAssets } from "@/components/assets-provider"
+import { FlippedSceneTextureLoader } from "@/components/scene/scene-texture-loader"
 import { useWeather } from "@/components/weather/weather-store"
 import { useFrameCallback } from "@/hooks/use-pausable-time"
 import {
@@ -115,7 +116,7 @@ const Moon = ({ skyMaterial }: { skyMaterial: ShaderMaterial }) => {
   const {
     mapTextures: { moon }
   } = useAssets()
-  const moonTexture = useTexture(moon)
+  const moonTexture = useLoader(FlippedSceneTextureLoader, moon)
 
   useEffect(() => {
     moonTexture.colorSpace = SRGBColorSpace
