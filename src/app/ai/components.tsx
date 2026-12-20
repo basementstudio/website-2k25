@@ -35,13 +35,15 @@ export const MachineLink = ({
   )
 
 export const Section = ({
+  id,
   title,
   children
 }: {
+  id?: string
   title: string
   children: React.ReactNode
 }) => (
-  <section className="flex w-full flex-col gap-3">
+  <section id={id} className="flex w-full flex-col gap-3">
     <h2 className="w-full overflow-hidden whitespace-nowrap text-machine-dim">
       {`── ${title.toUpperCase()} ${"─".repeat(80)}`}
     </h2>

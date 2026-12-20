@@ -120,6 +120,7 @@ export async function fetchCategories(): Promise<ShowcaseCategory[]> {
 export interface ShowcaseListEntry {
   title: string
   slug: string
+  createdAt: string
   client: string | null
   year: number | null
   categories: string[] | null
@@ -130,6 +131,7 @@ const showcaseListForMarkdownQuery = /* groq */ `
   *[_type == "showcasePage"][0].projects[]->{
     title,
     "slug": slug.current,
+    "createdAt": _createdAt,
     "client": client->title,
     year,
     "categories": categories[]->title,
@@ -146,5 +148,5 @@ export async function fetchShowcaseListForMarkdown(): Promise<
     perspective: "published",
     tag: "showcase.list.markdown"
   })
-  return projects ?? []
+  return (projects ?? []).filter((project) => project?.slug && project.title)
 }

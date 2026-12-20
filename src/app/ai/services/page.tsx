@@ -96,7 +96,7 @@ const MachineServicesPage = async () => {
       ) : null}
 
       {awards.length ? (
-        <Section title="awards">
+        <Section title="awards" id="awards">
           <ul className="flex flex-col gap-1 uppercase">
             {awards.map((award) => {
               const year = award.date

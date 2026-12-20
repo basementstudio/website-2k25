@@ -36,7 +36,7 @@ const layoutDataQuery = /* groq */ `{
   "awards": *[_type == "award" && defined(title)] | order(date desc){
     title,
     date,
-    "projectName": project->title
+    "projectName": coalesce(project->title, projectFallback)
   }
 }`
 

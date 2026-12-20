@@ -48,7 +48,11 @@ const getOrganizationFallback = (): OrganizationStructuredData => ({
   addressRegion: null,
   addressCountry: COMPANY_FACTS.addressCountry,
   logoUrl: COMPANY_FACTS.logoUrl,
-  founders: [],
+  founders: COMPANY_FACTS.founders.map((name) => ({
+    name,
+    jobTitle: "Co-Founder",
+    url: null
+  })),
   awards: [],
   social: {
     github: null,

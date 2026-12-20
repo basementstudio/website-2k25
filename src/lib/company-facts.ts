@@ -1,16 +1,8 @@
 import { SITE_URL } from "@/lib/constants"
 
 /**
- * Canonical machine-readable facts about basement.studio — the single source
- * of truth for entity copy consumed by JSON-LD structured data, the homepage
- * about block, and the markdown mirrors (`public/llms.txt` is kept in sync by
- * hand).
- *
- * Hardcoded on purpose: this copy is load-bearing for LLM / answer-engine
- * discoverability and must never render empty. Phrasing avoids counts that go
- * stale ("multiple Awwwards honors" over "30+ awards"). If editors need to own
- * these facts, migrate them to a Sanity singleton with these values as
- * fallbacks.
+ * Stable facts for JSON-LD and the machine-readable pages. The service and
+ * client lists are fallbacks when the homepage has no published entries.
  */
 export const COMPANY_FACTS = {
   name: "basement.studio",
@@ -22,6 +14,7 @@ export const COMPANY_FACTS = {
     "basementstudio"
   ],
   foundingDate: "2020",
+  founders: ["Facundo Santana", "Jose Rago"],
   locationName: "Mar del Plata, Argentina",
   addressCity: "Mar del Plata",
   addressCountry: "AR",
@@ -30,33 +23,32 @@ export const COMPANY_FACTS = {
   contactEmail: "hello@basement.studio",
   salesEmail: "sales@basement.studio",
   description:
-    "basement.studio is an Argentina-based digital design and engineering studio specializing in high-performance websites, branding, 3D interactive experiences, and marketing execution for technology companies, primarily in the San Francisco Bay Area.",
+    "basement.studio is a digital design and engineering studio based in Mar del Plata, Argentina. The team designs brand identities, builds high-performance websites and interactive 3D experiences, and creates events and marketing campaigns for technology companies worldwide, primarily in the San Francisco Bay Area.",
   services: [
-    "Website design and development",
-    "Visual brand identity",
-    "3D interactive experiences",
-    "Marketing campaign execution",
-    "Product engineering"
+    "Websites & Features",
+    "Visual Branding",
+    "IRL Experience Design",
+    "Marketing Execution"
   ],
-  // Follows the homepage logo grid's curated order (Sanity homepage.clients).
   notableClients: [
-    "SpaceX AI",
+    "SpaceXSI",
     "X",
     "Vercel",
     "Next.js",
     "Linear",
     "Cursor",
-    "Scale AI",
+    "Scale",
     "World Labs",
-    "ElevenLabs",
-    "Harvey AI",
-    "Profound",
-    "MrBeast"
+    "Eleven Labs",
+    "Mintlify",
+    "Harvey",
+    "Baseten"
   ],
   knowsAbout: [
     "Web design",
     "Brand identity",
     "3D interactive experiences",
+    "Event and spatial design",
     "Next.js development",
     "GSAP animation",
     "WebGL",
@@ -75,5 +67,6 @@ export const COMPANY_FACTS = {
 /** "a, b, and c" — prose-friendly list for entity copy. */
 export function formatFactList(items: readonly string[]): string {
   if (items.length <= 1) return items[0] ?? ""
+  if (items.length === 2) return items.join(" and ")
   return `${items.slice(0, -1).join(", ")}, and ${items[items.length - 1]}`
 }
