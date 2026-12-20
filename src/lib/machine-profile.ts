@@ -5,7 +5,6 @@ export function getMachineProfile(homepage: HomepageData["homepage"] | null) {
   const capabilities = (homepage?.capabilities ?? []).filter((category) =>
     category?.title?.trim()
   )
-  // Follow the logo grid's order and skip unresolved Sanity references.
   const clients = (homepage?.clients ?? []).filter(
     (client) => client?.title?.trim() && client.logo?.asset
   )

@@ -11,8 +11,6 @@ export async function fetchRecentContent() {
     fetchAllPostsForIndex(),
     fetchShowcaseListForMarkdown()
   ])
-  // Projects have a work year but no publication date. Order the machine
-  // homepage by when each project was added, leaving the curated list intact.
   const projects = [...showcase].sort((a, b) =>
     b.createdAt.localeCompare(a.createdAt)
   )
