@@ -9,6 +9,7 @@ import { onIdle } from "@/utils/idle"
 
 import { useCurrentScene } from "./use-current-scene"
 import { useIsOnTab } from "./use-is-on-tab"
+import { useMedia } from "./use-media"
 
 export enum BackgroundAudioType {
   AMBIENCE = "ambience"
@@ -87,13 +88,48 @@ const useSiteAudioStore = create<SiteAudioStore>(() => ({
 
 export { useSiteAudioStore }
 
+const PHONE_QUERY = "(pointer: coarse) and (max-width: 1023px)"
+
+function musicPreference(phone: boolean) {
+  try {
+    const saved = localStorage.getItem("musicEnabled")
+    if (saved !== null) return saved === "true"
+  } catch {
+    // Storage may be blocked. Keep the toggle usable for this visit.
+  }
+  return !phone
+}
+
+// The sound button and the document listener can see the same gesture.
+let initializing = false
+function unlockAudio(music: boolean) {
+  if (initializing || useSiteAudioStore.getState().player) return
+
+  // Autoplay policies require the context to be unlocked in the gesture.
+  const context = new AudioContext()
+  initializing = true
+  void context.resume()
+  useSiteAudioStore.getState().setMusic(music)
+
+  // Let the button paint before building the graph and notifying subscribers.
+  requestAnimationFrame(() => {
+    setTimeout(() => {
+      const player = new WebAudioPlayer(context)
+      player.initAmbience()
+      useSiteAudioStore.setState({ player })
+      initializing = false
+    }, 0)
+  })
+}
+
 export const useInitializeAudioContext = () => {
   const player = useSiteAudioStore((s) => s.player)
   const isIngame = useArcadeStore((s) => s.isInGame)
 
   const music = useSiteAudioStore((s) => s.music)
-  const setMusic = useSiteAudioStore((s) => s.setMusic)
+  const phone = useMedia(PHONE_QUERY)
   const scene = useCurrentScene()
+  const basketball = scene === "basketball"
   const isChristmasSeason = useSiteAudioStore((s) => s.isChristmasSeason)
 
   const isOnTab = useIsOnTab()
@@ -101,64 +137,37 @@ export const useInitializeAudioContext = () => {
   const { ARCADE_AUDIO_SFX, GAME_THEME_SONGS, SPECIAL_EVENTS_AUDIO_SFX } =
     useAudioUrls()
 
-  // Initialize audio system when player is available
+  const initialFade = useRef(true)
   useEffect(() => {
     if (!player) return
-    player.setAmbienceVolume(music ? 1 : 0)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [player])
-
-  // Handle tab visibility changes
-  useEffect(() => {
-    if (!player) return
-
-    if (!isOnTab) {
-      player.setAmbienceVolume(0)
-    } else if (music) {
-      player.setAmbienceVolume(1)
-    }
+    const audible = isOnTab && music
+    player.setAmbienceVolume(
+      audible ? 1 : 0,
+      audible && initialFade.current ? 4 : undefined
+    )
+    initialFade.current = false
   }, [player, isOnTab, music])
 
   useEffect(() => {
-    const targetElement = document
-    let unlocked = false
+    if (player || phone === undefined) return
+    const enabled = musicPreference(phone)
+    // Only basketball needs effects on phones. Otherwise the sound button
+    // unlocks audio directly until the visitor has opted in.
+    if (phone && !enabled && !basketball) return
 
-    const unlock = () => {
-      if (player) {
-        targetElement.removeEventListener("click", unlock)
+    const unlock = (event: MouseEvent) => {
+      // The Machine switch replaces the whole document.
+      if (
+        event.target instanceof Element &&
+        event.target.closest('a[href^="/ai/"]')
+      )
         return
-      }
-      if (unlocked) return
-      unlocked = true
-
-      // The gesture itself only needs to create/resume the AudioContext
-      // (autoplay policy). The graph build, localStorage read and the store
-      // update (which fans out re-renders) run after the next paint so the
-      // user's first tap — the interaction INP measures — isn't billed for
-      // the audio bootstrap.
-      const audioContext = new AudioContext()
-      audioContext.resume()
-
-      setTimeout(() => {
-        const newPlayer = new WebAudioPlayer(audioContext)
-        const mPref = localStorage.getItem("musicEnabled")
-        const shouldEnableMusic = mPref === null ? true : mPref === "true"
-
-        setMusic(shouldEnableMusic)
-        newPlayer.initAmbience()
-
-        if (shouldEnableMusic) {
-          setTimeout(() => newPlayer.setAmbienceVolume(1, 4), 100)
-        }
-
-        useSiteAudioStore.setState({ player: newPlayer })
-      }, 0)
+      unlockAudio(enabled)
     }
-    targetElement.addEventListener("click", unlock, { passive: true })
 
-    return () => targetElement.removeEventListener("click", unlock)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [player])
+    document.addEventListener("click", unlock, { passive: true })
+    return () => document.removeEventListener("click", unlock)
+  }, [player, phone, basketball])
 
   const playGameSong = useCallback(
     async (url: string) => {
@@ -237,6 +246,12 @@ export const useInitializeAudioContext = () => {
 
 export const SiteAudioSFXsLoader = memo((): null => {
   const player = useSiteAudioStore((s) => s.player)
+  const touchOnly = useMedia(PHONE_QUERY)
+  const scene = useCurrentScene()
+  const loading = useRef(false)
+  // The mobile canvas has no pointer interactions outside basketball.
+  // Leave music independent of warming up the office's sound effects.
+  const needsEffects = touchOnly === false || scene === "basketball"
   const {
     GAME_AUDIO_SFX,
     ARCADE_AUDIO_SFX,
@@ -245,10 +260,16 @@ export const SiteAudioSFXsLoader = memo((): null => {
   } = useAudioUrls()
 
   useEffect(() => {
-    if (!player) return
+    if (
+      !player ||
+      !needsEffects ||
+      loading.current ||
+      useSiteAudioStore.getState().audioSfxSources
+    )
+      return
 
-    // TODO: dont load audio sources if the user is not in the scene where the audio will be played!
     const loadAudioSources = async () => {
+      loading.current = true
       const newSources = {} as Record<SiteAudioSFXKey, AudioSource>
 
       try {
@@ -383,6 +404,8 @@ export const SiteAudioSFXsLoader = memo((): null => {
         })
       } catch (error) {
         console.error("Error loading audio sources:", error)
+      } finally {
+        loading.current = false
       }
     }
 
@@ -392,7 +415,7 @@ export const SiteAudioSFXsLoader = memo((): null => {
     // twice.
     return onIdle(loadAudioSources)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [player])
+  }, [player, needsEffects])
 
   return null
 })
@@ -408,13 +431,14 @@ export const useSiteAudio = (): SiteAudioHook => {
     if (typeof window === "undefined") return
 
     const newState = !music
-    const newVolume = newState ? 1 : 0
+    try {
+      localStorage.setItem("musicEnabled", String(newState))
+    } catch {
+      // The in-memory preference still works without persistent storage.
+    }
 
-    localStorage.setItem("musicEnabled", String(newState))
-
-    setMusic(newState)
-
-    if (player) player.setAmbienceVolume(newVolume)
+    if (!player && newState) unlockAudio(true)
+    else setMusic(newState)
   }, [music, player, setMusic])
 
   const playSoundFX = useCallback(

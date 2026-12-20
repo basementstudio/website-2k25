@@ -14,13 +14,14 @@ export type LoadingWorkerMessageEvent = MessageEvent<{
   isAppLoaded?: boolean
   progress?: number
   modelUrl?: string
+  enableFlow?: boolean
 }>
 
 self.addEventListener("message", (e: LoadingWorkerMessageEvent) => {
-  const { type, modelUrl } = e.data
+  const { type, modelUrl, enableFlow } = e.data
 
   if (type === "initialize" && modelUrl) {
-    render(<LoadingScene modelUrl={modelUrl} />)
+    render(<LoadingScene modelUrl={modelUrl} enableFlow={enableFlow} />)
   }
 })
 

@@ -378,14 +378,7 @@ void main() {
     colorBump *= uReveal > pow(voxel.noiseSmall * 0.5 + 0.5, 2.) ? 1.0 : 0.0;
     colorBump *= 0.4;
 
-  //debug flow
-  // fragColor = vec4(vec3(0.0, 0.0, 0.0), 1.0);
-  
-  
-  // vec2 screenUv = ( gl_FragCoord.xy * 2.0 - uScreenSize ) / uScreenSize;
-  // screenUv *= vec2(0.5, 0.5);
-  // screenUv += vec2(0.5);
-
+  #ifdef USE_FLOW
   vec2 screenUv = worldToUv(voxel.center);
 
   vec4 flowColor = texture(uFlowTexture, screenUv);
@@ -404,6 +397,9 @@ void main() {
   flowSdf = pow(flowSdf, 4.);
 
   fragColor.rgb = vec3(clamp(flowSdf + colorBump, 0., 1.));
+  #else
+  fragColor.rgb = vec3(colorBump);
+  #endif
   fragColor.a = 1.0;
   return;
 

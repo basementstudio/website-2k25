@@ -89,7 +89,11 @@ function LoadingCanvas({ hide }: { hide: boolean }) {
 
     loader.addEventListener("message", handleMessage)
     loader.addEventListener("error", handleError)
-    loader.postMessage({ type: "initialize", modelUrl: officeWireframe })
+    loader.postMessage({
+      type: "initialize",
+      modelUrl: officeWireframe,
+      enableFlow: window.matchMedia("(any-hover: hover)").matches
+    })
 
     return () => {
       loader.removeEventListener("message", handleMessage)
@@ -140,6 +144,11 @@ function LoadingCanvas({ hide }: { hide: boolean }) {
         worker={worker}
         fallback={null}
         frameloop="always"
+        dpr={
+          window.innerWidth < 1024
+            ? 1
+            : Math.min(Math.max(1, window.devicePixelRatio), 2)
+        }
         gl={{ antialias: true, alpha: true }}
       />
     </div>

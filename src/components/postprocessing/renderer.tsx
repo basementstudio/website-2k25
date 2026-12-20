@@ -72,6 +72,9 @@ function waitForFirstFrame(gl: WebGLRenderingContext | WebGL2RenderingContext) {
       gpu.deleteSync(fence)
     }
 
+    // Drawing the TV feed renders the entire office from a second angle.
+    // Keep that pass out of the first frame, even on a slow GPU.
+    cctvConfig.shouldBakeCCTV = true
     useAppLoadingStore.getState().reportFirstFrame()
   }
 
@@ -83,6 +86,7 @@ function waitForFirstFrame(gl: WebGLRenderingContext | WebGL2RenderingContext) {
 }
 
 function RendererInner({ sceneChildren }: RendererProps) {
+  const warmup = useRef<"cold" | "compiling" | "ready">("cold")
   const cancelFirstFrame = useRef<(() => void) | null>(null)
 
   const mainTarget = useMemo(() => {
@@ -160,12 +164,45 @@ function RendererInner({ sceneChildren }: RendererProps) {
     bloomTarget.setSize(bloomResolution.x, bloomResolution.y)
   }, [bloomTarget, bloomResolution])
 
-  useFrameCallback(({ gl }) => {
+  useFrameCallback(({ gl, invalidate }) => {
     if (
       !mainCamera ||
       !postProcessingCameraRef.current ||
       !bloomCameraRef.current ||
       !canRunMainApp
+    )
+      return
+
+    // Split shader setup from the first draw. On supporting phones Three.js
+    // polls the driver instead of waiting for compilation inside the draw.
+    if (warmup.current === "cold") {
+      if (
+        screenWidth < 1024 &&
+        gl.extensions.has("KHR_parallel_shader_compile")
+      ) {
+        warmup.current = "compiling"
+        // Match each pass's actual output. The final screen shader would
+        // otherwise compile synchronously on the first frame.
+        gl.outputColorSpace = SRGBColorSpace
+        const screen = gl.compileAsync(
+          postProcessingScene,
+          postProcessingCameraRef.current
+        )
+        gl.outputColorSpace = LinearSRGBColorSpace
+        const office = gl.compileAsync(mainScene, mainCamera)
+        const resume = () => {
+          warmup.current = "ready"
+          invalidate()
+        }
+        // A failed warmup can still take the normal render path.
+        Promise.all([screen, office]).then(resume, resume)
+        return
+      }
+      warmup.current = "ready"
+    }
+    if (
+      warmup.current === "compiling" &&
+      !useAppLoadingStore.getState().canvasBootTimedOut
     )
       return
 

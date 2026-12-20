@@ -19,13 +19,11 @@ export const getBootAssets = (assets: AssetsResult) => ({
     assets.routingElements,
     assets.godrays,
     assets.basketballNet,
-    assets.previews.outdoorCars
-  ],
-  image: [
+    assets.previews.outdoorCars,
     ...new Set([
       ...assets.matcaps.map((matcap) => matcap.file),
-      ...assets.glassReflexes.map((reflex) => reflex.url),
-      assets.mapTextures.rain
+      ...assets.glassReflexes.map((reflex) => reflex.url)
     ])
-  ]
+  ],
+  image: [assets.mapTextures.rain]
 })

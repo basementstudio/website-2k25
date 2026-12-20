@@ -1,14 +1,12 @@
-import {
-  MeshDiscardMaterial,
-  useAnimations,
-  useTexture
-} from "@react-three/drei"
+import { MeshDiscardMaterial, useAnimations } from "@react-three/drei"
+import { useLoader } from "@react-three/fiber"
 import { track } from "@vercel/analytics"
 import { useEffect, useMemo } from "react"
 import * as THREE from "three"
 import { Color } from "three"
 import { GLTF } from "three/examples/jsm/Addons.js"
 
+import { SceneTextureLoader } from "@/components/scene/scene-texture-loader"
 import { useCurrentScene } from "@/hooks/use-current-scene"
 import { useKTX2GLTF } from "@/hooks/use-ktx2-gltf"
 import { useCursor } from "@/hooks/use-mouse"
@@ -73,7 +71,7 @@ export function Pets() {
     }
   } = useAssets()
 
-  const [pureTexture, bostonTexture] = useTexture([
+  const [pureTexture, bostonTexture] = useLoader(SceneTextureLoader, [
     pureTextureUrl,
     bostonTextureUrl
   ])

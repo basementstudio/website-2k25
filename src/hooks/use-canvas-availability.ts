@@ -1,7 +1,6 @@
 import { useEffect } from "react"
 
 import { useAppLoadingStore } from "@/components/loading/app-loading-handler"
-import { isWebGL2Available } from "@/lib/webgl"
 
 const WEBGL_CONTEXT_FAILURE = /webgl context/i
 
@@ -12,12 +11,6 @@ export const useCanvasAvailability = () => {
   const canvasUnavailable = useAppLoadingStore(
     (state) => state.canvasUnavailable
   )
-
-  useEffect(() => {
-    if (isWebGL2Available()) return
-
-    useAppLoadingStore.getState().reportCanvasUnavailable()
-  }, [])
 
   // Lets CSS drop the viewport of space the (canvas) group reserves.
   useEffect(() => {

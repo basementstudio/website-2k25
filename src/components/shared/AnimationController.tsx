@@ -1,14 +1,16 @@
 import { useFrame, useThree } from "@react-three/fiber"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 import { useContactStore } from "@/components/contact/contact-store"
 import { useAppLoadingStore } from "@/components/loading/app-loading-handler"
+import { setUpgradesPaused } from "@/components/map/upgrade-queue"
 import { useNavigationStore } from "@/components/navigation-handler/navigation-store"
 import { syncSceneVideos } from "@/components/scene/scene-videos"
 
 export function AnimationController() {
   const invalidate = useThree((state) => state.invalidate)
   const gl = useThree((state) => state.gl)
+  const pendingFrame = useRef<number | undefined>(undefined)
 
   const [isTabVisible, setIsTabVisible] = useState(!document.hidden)
   const [isScrollPaused, setIsScrollPaused] = useState(false)
@@ -19,9 +21,13 @@ export function AnimationController() {
   const canRunMainApp = useAppLoadingStore((state) => state.canRunMainApp)
   const canvasVisible = useAppLoadingStore((state) => state.canvasVisible)
 
+  const coveredByMenu = useAppLoadingStore(
+    (state) => state.mobileMenuOpen && state.firstFrameReady
+  )
   const isContactOpen = useContactStore((state) => state.isContactOpen)
   const isPaused =
     isContactOpen ||
+    coveredByMenu ||
     !canRunMainApp ||
     !isTabVisible ||
     ((isScrollPaused || !canvasVisible) && !disableCameraTransition)
@@ -63,14 +69,26 @@ export function AnimationController() {
   }, [gl])
 
   useEffect(() => {
+    setUpgradesPaused(isPaused)
     if (isPaused) return
     invalidate()
-    return () => syncSceneVideos(true)
+    return () => {
+      window.clearTimeout(pendingFrame.current)
+      syncSceneVideos(true)
+    }
   }, [invalidate, isPaused])
 
-  useFrame(() => {
+  useFrame(({ size }) => {
     syncSceneVideos(isPaused)
-    if (!isPaused) invalidate()
+    if (isPaused) return
+    // Both canvases are drawing during the reveal. Give the browser a task
+    // boundary for input before asking for another office frame on phones.
+    if (size.width < 1024 && useAppLoadingStore.getState().showLoadingCanvas) {
+      window.clearTimeout(pendingFrame.current)
+      pendingFrame.current = window.setTimeout(() => invalidate(), 0)
+    } else {
+      invalidate()
+    }
   }, 2)
 
   return null

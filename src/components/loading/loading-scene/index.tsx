@@ -84,7 +84,13 @@ interface GLTFNodes extends GLTF {
   }
 }
 
-function LoadingScene({ modelUrl }: { modelUrl: string }) {
+function LoadingScene({
+  modelUrl,
+  enableFlow = false
+}: {
+  modelUrl: string
+  enableFlow?: boolean
+}) {
   const { actualCamera } = useLoadingWorkerStore()
   const { nodes } = useGLTF(modelUrl!, DRACO_DECODER_PATH) as any as GLTFNodes
 
@@ -93,10 +99,10 @@ function LoadingScene({ modelUrl }: { modelUrl: string }) {
   const solid = useMemo(() => {
     const solid = nodes.SM_Solid_1
 
-    solid.material = createSolidRevealMaterial()
+    solid.material = createSolidRevealMaterial(enableFlow)
 
     return solid
-  }, [nodes])
+  }, [nodes, enableFlow])
 
   const solidMaterial = solid.material as ShaderMaterial
 
@@ -105,25 +111,6 @@ function LoadingScene({ modelUrl }: { modelUrl: string }) {
     const material = solid.material as any
     material.uniforms.uTime.value = elapsedTime
   })
-
-  const flowDoubleFbo = useMemo(() => {
-    const fbo = doubleFbo(1024, 1024, {
-      magFilter: NearestFilter,
-      minFilter: NearestFilter,
-      type: HalfFloatType
-    })
-    return fbo
-  }, [])
-
-  const flowMaterial = useMemo(() => {
-    const material = createFlowMaterial()
-    material.uniforms.uFeedbackTexture = { value: flowDoubleFbo.read.texture }
-    return material
-  }, [flowDoubleFbo])
-
-  const flowScene = useMemo(() => {
-    return new Group()
-  }, [])
 
   const isAppLoaded = useLoadingWorkerStore((s) => s.isAppLoaded)
 
@@ -220,15 +207,12 @@ function LoadingScene({ modelUrl }: { modelUrl: string }) {
   gl.setClearAlpha(0)
   gl.setClearColor(new Color(0, 0, 0), 0)
 
-  const renderCount = useRef(0)
-
   /**
    * Another approach, camera just appears there
    * */
   const updated = useRef(false)
   useFrame(({ camera: C, scene, clock }) => {
     const elapsedTime = clock.elapsedTime
-    renderCount.current++
     const time = elapsedTime
 
     let r = Math.min(time * 1, 1)
@@ -286,14 +270,61 @@ function LoadingScene({ modelUrl }: { modelUrl: string }) {
     return
   }, 1)
 
+  const width = useThree((s) => s.size.width)
+  const height = useThree((s) => s.size.height)
+
+  solidMaterial.uniforms.uScreenSize.value.set(width, height)
+
+  return (
+    <>
+      <primitive visible={false} object={lines} />
+      <primitive object={solidParent}>
+        <group>
+          <primitive object={solid} />
+        </group>
+      </primitive>
+      {enableFlow && <HoverFlow solid={solid} />}
+
+      <PerspectiveCamera
+        position={initialPosition}
+        makeDefault
+        fov={30}
+        near={0.1}
+        far={40}
+      />
+    </>
+  )
+}
+
+// Only hover-capable devices need the raycast and two 1024² render passes.
+function HoverFlow({ solid }: { solid: Mesh }) {
+  const solidMaterial = solid.material as ShaderMaterial
+  const renderCount = useRef(0)
+  const flowDoubleFbo = useMemo(() => {
+    const fbo = doubleFbo(1024, 1024, {
+      magFilter: NearestFilter,
+      minFilter: NearestFilter,
+      type: HalfFloatType
+    })
+    return fbo
+  }, [])
+
+  const flowMaterial = useMemo(() => {
+    const material = createFlowMaterial()
+    material.uniforms.uFeedbackTexture = { value: flowDoubleFbo.read.texture }
+    return material
+  }, [flowDoubleFbo])
+
+  const flowScene = useMemo(() => {
+    return new Group()
+  }, [])
+
   const flowCamera = useMemo(() => {
     const oc = new OrthographicCamera(-1, 1, 1, -1, 0.1, 100)
     oc.position.set(0, 0, 1)
     oc.lookAt(0, 0, 0)
     return oc
   }, [])
-
-  // const [handlePointerMove, lerpMouseFloor, vRefsFloor] = useLerpMouse()
 
   const vRefsFloor = useMemo(
     () => ({
@@ -341,6 +372,7 @@ function LoadingScene({ modelUrl }: { modelUrl: string }) {
   }
 
   useFrame(({ gl }, delta) => {
+    renderCount.current++
     const fps = 1 / delta
 
     const shouldDoubleRender = fps < 100
@@ -353,40 +385,15 @@ function LoadingScene({ modelUrl }: { modelUrl: string }) {
     }
   }, 2)
 
-  const width = useThree((s) => s.size.width)
-  const height = useThree((s) => s.size.height)
-
-  solidMaterial.uniforms.uScreenSize.value.set(width, height)
-
-  return (
+  return createPortal(
     <>
-      <primitive visible={false} object={lines} />
-      <primitive object={solidParent}>
-        <group>
-          <primitive object={solid} />
-        </group>
-      </primitive>
-      {/* Flow simulation (floor) */}
-      {createPortal(
-        <>
-          <primitive object={flowCamera} />
-          <mesh>
-            {/* Has to be 2x2 to fill the screen using pos attr */}
-            <planeGeometry args={[2, 2]} />
-            <primitive object={flowMaterial} />
-          </mesh>
-        </>,
-        flowScene
-      )}
-
-      <PerspectiveCamera
-        position={initialPosition}
-        makeDefault
-        fov={30}
-        near={0.1}
-        far={40}
-      />
-    </>
+      <primitive object={flowCamera} />
+      <mesh>
+        <planeGeometry args={[2, 2]} />
+        <primitive object={flowMaterial} />
+      </mesh>
+    </>,
+    flowScene
   )
 }
 

@@ -35,7 +35,7 @@ function ScenePhysics() {
   const blog = useNavigationStore(
     (state) => state.currentScene?.name === "blog"
   )
-  const ready = useAppLoadingStore((state) => state.canRunMainApp)
+  const ready = useAppLoadingStore((state) => state.firstFrameReady)
   const active = basketball || blog
   const [started, setStarted] = useState(active)
 
@@ -45,6 +45,26 @@ function ScenePhysics() {
 
   if (!started && !active && !ready) return null
   return <PhysicsWorld paused={!active} basketball={basketball} />
+}
+
+// On phones, let the office draw before decoding the animated models.
+// They mount during the wireframe reveal, outside the first render task.
+function Occupants() {
+  const [defer] = useState(() => window.innerWidth < 1024)
+  const ready = useAppLoadingStore((state) => state.firstFrameReady)
+  if (defer && !ready) return null
+
+  return (
+    <>
+      <Suspense fallback={null}>
+        <CharacterInstanceConfig />
+        <CharactersSpawn />
+      </Suspense>
+      <Suspense fallback={null}>
+        <Pets />
+      </Suspense>
+    </>
+  )
 }
 
 const DESKTOP_DPR: [number, number] = [1, 2]
@@ -66,6 +86,7 @@ export const Scene = () => {
   const clearPlayedBalls = useMinigameStore((state) => state.clearPlayedBalls)
   const userHasLeftWindow = useRef(false)
   const [isTouchOnly, setIsTouchOnly] = useState(false)
+  const [enableInspection, setEnableInspection] = useState(false)
   // DPR is capped at 1 below the desktop breakpoint: rendering the 80svh
   // mobile canvas at retina resolution roughly quadruples the per-frame GPU
   // and post-processing cost on the phones already struggling with INP.
@@ -81,7 +102,12 @@ export const Scene = () => {
       const hasCoarsePointer = window.matchMedia("(pointer: coarse)").matches
       const hasFinePointer = window.matchMedia("(pointer: fine)").matches
 
-      setIsTouchOnly(hasTouchScreen && hasCoarsePointer && !hasFinePointer)
+      const touchOnly = hasTouchScreen && hasCoarsePointer && !hasFinePointer
+      setIsTouchOnly(touchOnly)
+      // Leave the objects in the office on touch-only screens. Preparing
+      // drag controls scans every vertex to build picking bounds. Once the
+      // controls take ownership of the meshes, keep them mounted.
+      if (!touchOnly) setEnableInspection(true)
       setDpr(window.innerWidth < 1024 ? 1 : DESKTOP_DPR)
     }
 
@@ -151,6 +177,14 @@ export const Scene = () => {
         <Debug />
         <Canvas
           id="canvas"
+          onCreated={({ gl }) => {
+            // Reading each shader's log forces a round trip to the GPU.
+            if (
+              process.env.NODE_ENV === "production" &&
+              window.innerWidth < 1024
+            )
+              gl.debug.checkShaderErrors = false
+          }}
           frameloop="demand"
           dpr={dpr}
           ref={canvasRef}
@@ -184,7 +218,7 @@ export const Scene = () => {
               <>
                 <DoomJs />
                 <Suspense fallback={null}>
-                  <Inspectables />
+                  {enableInspection && <Inspectables />}
                 </Suspense>
                 <Suspense fallback={null}>
                   <Map />
@@ -204,13 +238,7 @@ export const Scene = () => {
                 <Suspense fallback={null}>
                   <ScenePhysics />
                 </Suspense>
-                <Suspense fallback={null}>
-                  <CharacterInstanceConfig />
-                  <CharactersSpawn />
-                </Suspense>
-                <Suspense fallback={null}>
-                  <Pets />
-                </Suspense>
+                <Occupants />
               </>
             }
           />

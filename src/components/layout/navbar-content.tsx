@@ -6,6 +6,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { mergeRefs } from "react-merge-refs"
 
 import { useContactStore } from "@/components/contact/contact-store"
+import { useAppLoadingStore } from "@/components/loading/app-loading-handler"
 import { Link } from "@/components/primitives/link"
 import { Portal } from "@/components/primitives/portal"
 import { OnlineCount } from "@/components/realtime/online-count"
@@ -289,6 +290,12 @@ const MobileContent = memo(
     const menuHandlerRef = useRef<HTMLButtonElement>(null)
 
     const { focusTrapRef } = useFocusTrap(isOpen, menuHandlerRef)
+
+    useEffect(() => {
+      if (!isOpen || isDesktop) return
+      useAppLoadingStore.setState({ mobileMenuOpen: true })
+      return () => useAppLoadingStore.setState({ mobileMenuOpen: false })
+    }, [isOpen, isDesktop])
 
     const handleChangeLink = () => {
       setIsOpen(false)

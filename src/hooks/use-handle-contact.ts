@@ -22,7 +22,11 @@ export const useHandleContactButton = () => {
     if (clickTimeoutRef.current || isAnimating) return
 
     const isMobile = window.innerWidth < 1024
-    const canUsePhone = !isMobile && !canvasUnavailable && !canvasBootTimedOut
+    const canUsePhone =
+      !isMobile &&
+      useAppLoadingStore.getState().isCanvasInPage &&
+      !canvasUnavailable &&
+      !canvasBootTimedOut
 
     if (!canUsePhone) {
       router.push("/contact")

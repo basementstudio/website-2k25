@@ -232,9 +232,6 @@ export class InstancedBatchedSkinnedMesh extends THREE.BatchedMesh {
     }
 
     this.material.onBeforeCompile = (shader) => {
-      if (this.boneTexture === null && this.useAnimations)
-        this.computeBoneTexture()
-
       if (this.shouldComputeMorphTargets) this.computeMorphTexture()
 
       shader.defines ??= {}
@@ -560,8 +557,11 @@ export class InstancedBatchedSkinnedMesh extends THREE.BatchedMesh {
     this.instanceData[instanceId].animationId = animationId
   }
 
-  /** Creates a texture that will store each bone data for each animation (one row per animation frame) */
-  public computeBoneTexture(): void {
+  // Sample the clips before mounting the mesh. Yield between complete poses
+  // so a tap doesn't wait on the entire animation library during shader setup.
+  public *computeBoneTexture(): Generator<void> {
+    if (!this.useAnimations) return
+    let sliceStart = performance.now()
     let offset = 0
     // Compute the offset of each animation
     for (let i = 0; i < this.skeletons.length; i++) {
@@ -583,15 +583,6 @@ export class InstancedBatchedSkinnedMesh extends THREE.BatchedMesh {
 
     // Create the bone texture
     const boneMatrices = new Float32Array(size * size * 4)
-    this.boneTexture = new THREE.DataTexture(
-      boneMatrices,
-      size,
-      size,
-      THREE.RGBAFormat,
-      THREE.FloatType
-    )
-    this.boneTexture.needsUpdate = true
-
     // Fill the bone texture with the bone matrices
     for (let i = 0; i < this.skeletons.length; i++) {
       const skeleton = this.skeletons[i]
@@ -612,6 +603,10 @@ export class InstancedBatchedSkinnedMesh extends THREE.BatchedMesh {
       action.play()
 
       for (let j = 0; j < steps; j++) {
+        if (performance.now() - sliceStart >= 6) {
+          yield
+          sliceStart = performance.now()
+        }
         mixer.update(1 / this.fps)
         root.updateMatrixWorld(true)
 
@@ -626,6 +621,15 @@ export class InstancedBatchedSkinnedMesh extends THREE.BatchedMesh {
         }
       }
     }
+
+    this.boneTexture = new THREE.DataTexture(
+      boneMatrices,
+      size,
+      size,
+      THREE.RGBAFormat,
+      THREE.FloatType
+    )
+    this.boneTexture.needsUpdate = true
   }
 
   public deleteInstance(instanceId: number): this {
