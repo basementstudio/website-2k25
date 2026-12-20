@@ -11,8 +11,6 @@ const COLUMNS = 3
 type MobileBrand = Brand & { logo: BrandLogoImage }
 
 function MobileLogo({ brand }: { brand: MobileBrand }) {
-  // Symbol paths from the client artwork. The full wordmarks are too wide
-  // to share a visual baseline with the standalone X in the first row.
   if (brand._id === "client-spacex-ai") {
     return (
       <svg
@@ -38,7 +36,6 @@ function MobileLogo({ brand }: { brand: MobileBrand }) {
     )
   }
 
-  // Size the visible artwork, excluding transparent padding in the source.
   const { width, height } = brand.logo.frame
   const aspect = width / height
   const scale = Math.min(
@@ -54,7 +51,6 @@ export const BrandsMobile = ({ brands }: { brands: MobileBrand[] }) => {
 
   if (isDesktop || !brands.length) return null
 
-  // Fill whole rows first. Any remaining logos rotate into those same cells.
   const cellCount = Math.ceil(brands.length / (2 * COLUMNS)) * COLUMNS
 
   return (
