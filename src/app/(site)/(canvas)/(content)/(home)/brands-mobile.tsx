@@ -7,11 +7,14 @@ import { cn } from "@/utils/cn"
 import type { Brand, BrandLogoImage } from "./brands"
 
 const COLUMNS = 3
+const SPACEX_WORDMARK = "8bd800ada95c2deec5f2d3e21de206ff0955586d-147x18.svg"
+const VERCEL_WORDMARK = "d5fcb9902aad738ff991ac792daa66ab7e858137-135x48.svg"
 
 type MobileBrand = Brand & { logo: BrandLogoImage }
 
 function MobileLogo({ brand }: { brand: MobileBrand }) {
-  if (brand._id === "client-spacex-ai") {
+  const artwork = brand.logo.src.split("?")[0].split("/").pop()
+  if (artwork === SPACEX_WORDMARK) {
     return (
       <svg
         role="img"
@@ -23,7 +26,7 @@ function MobileLogo({ brand }: { brand: MobileBrand }) {
       </svg>
     )
   }
-  if (brand._id === "client-vercel") {
+  if (artwork === VERCEL_WORDMARK) {
     return (
       <svg
         role="img"

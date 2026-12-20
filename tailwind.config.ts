@@ -209,7 +209,6 @@ export default {
             opacity: "1"
           }
         },
-        // A single strip changes rows only while fully transparent.
         "logo-swap": {
           "0%, 13.5%, 100%": { transform: "translateY(0)" },
           "1.5%": { transform: "translateY(-100%)" }
