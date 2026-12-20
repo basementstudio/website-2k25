@@ -209,21 +209,13 @@ export default {
             opacity: "1"
           }
         },
-        "fade-in-out": {
-          "0%, 15%, 100%": {
-            opacity: "0"
-          },
-          "3%, 12%": {
-            opacity: "1"
-          }
+        "logo-swap": {
+          "0%, 13.5%, 100%": { transform: "translateY(0)" },
+          "1.5%": { transform: "translateY(-100%)" }
         },
-        "fade-out-in": {
-          "0%, 15%, 100%": {
-            opacity: "1"
-          },
-          "3%, 12%": {
-            opacity: "0"
-          }
+        "logo-dim": {
+          "0%, 3%, 12%, 15%, 100%": { opacity: "1" },
+          "1.5%, 13.5%": { opacity: "0" }
         }
       },
       animation: {
@@ -235,10 +227,8 @@ export default {
         "slide-up": "slide-up 0.4s cubic-bezier(0.16, 1, 0.3, 1)",
         "actionable-blink":
           "actionable-blink var(--anim-duration) var(--anim-delay) linear forwards",
-        "fade-in-out":
-          "fade-in-out var(--anim-duration, 3s) var(--anim-delay, 0s) ease-in-out infinite",
-        "fade-out-in":
-          "fade-out-in var(--anim-duration, 3s) var(--anim-delay, 0s) ease-in-out infinite"
+        "logo-swap":
+          "logo-swap 16s steps(1, end) infinite, logo-dim 16s ease-in-out infinite"
       }
     }
   },

@@ -57,18 +57,10 @@ export const Brands = async ({ data }: { data: HomepageData }) => {
     (c): c is Brand & { logo: NonNullable<Brand["logo"]> } => c.logo !== null
   )
 
-  // Trim to a multiple of 3 for the mobile grid — deterministic so it prerenders.
-  const mobileBrands = brands.slice(0, brands.length - (brands.length % 3))
-
   return (
     <>
       <BrandsDesktop brands={brands} />
-      <BrandsMobile
-        brandsMobile={[
-          mobileBrands.slice(0, mobileBrands.length / 2),
-          mobileBrands.slice(mobileBrands.length / 2)
-        ]}
-      />
+      <BrandsMobile brands={brands} />
     </>
   )
 }
